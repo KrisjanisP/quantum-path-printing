@@ -1,5 +1,7 @@
 # Printing shortest paths with quantum walks and polylogarithmic space
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25337116.svg)](https://doi.org/10.5281/zenodo.25337116)
+
 **Research draft and partial Lean formalization. Not peer reviewed.**
 
 Krišjānis Petručeņa ([ORCID 0009-0008-5713-5914](https://orcid.org/0009-0008-5713-5914)),
@@ -142,4 +144,8 @@ responsible for the content. AI systems are not authors.
 
 ## Citation
 
-See [`CITATION.cff`](CITATION.cff). A DOI will be added after archiving.
+Archived on Zenodo. Cite all versions with
+[10.5281/zenodo.25337116](https://doi.org/10.5281/zenodo.25337116), or
+release v0.1.0 specifically with
+[10.5281/zenodo.25337117](https://doi.org/10.5281/zenodo.25337117).
+See also [`CITATION.cff`](CITATION.cff).

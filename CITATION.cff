@@ -8,6 +8,7 @@ authors:
     orcid: "https://orcid.org/0009-0008-5713-5914"
     affiliation: "Institute of Mathematics and Computer Science, University of Latvia"
 version: "0.1.0"
+doi: "10.5281/zenodo.25337116"
 date-released: "2026-12-17"
 license:
   - CC-BY-4.0
