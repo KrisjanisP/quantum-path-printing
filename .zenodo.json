@@ -1,12 +1,23 @@
 {
   "title": "Printing shortest paths with quantum walks and polylogarithmic space: research draft and Lean formalization",
   "upload_type": "software",
-  "description": "<p>Research draft (15 December 2026) and partial Lean 4 formalization. Not peer reviewed. The forest lower bounds (Theorem 5) are fully machine-checked for the stated query models. The four algorithmic upper bounds are checked in large parts; their end-to-end sequential time and space bounds are still open. See README.md and KNOWN-ISSUES.md.</p>",
+  "description": "<p>Research draft (15 December 2026) and partial Lean 4 formalization. <strong>Not peer reviewed.</strong></p><p>A large graph is available through local quantum queries and two vertices s and t are connected. The draft studies printing the vertices of a shortest s-t path in order, as a write-only stream, using only polylogarithmic total classical and quantum memory, in time close to that of quantum-walk connectivity detection. It states four algorithmic upper bounds (forests; many expensive deletions; small ball bottlenecks; few cycles per block) and query lower bounds on forests of maximum degree three.</p><p>Status: the forest lower bounds (Theorem 5) are fully machine-checked in Lean for the stated query models. For the four upper bounds large parts are machine-checked, but the end-to-end sequential time and space bounds are still open. The last audit checked 4,753 catalogued Lean results using only Lean's standard axioms. Known errors in the written draft and departures of the formalization are listed in KNOWN-ISSUES.md.</p><p>The draft, the Lean formalization and the experiments were produced with extensive use of AI systems directed by the author. The author is responsible for the content. AI systems are not authors.</p><p>Licences: CC BY 4.0 for text (preprint, notes, documentation); Apache-2.0 for Lean sources, scripts and data.</p>",
   "creators": [
-    {"name": "TO BE COMPLETED, Given", "affiliation": "TO BE COMPLETED"}
+    {
+      "name": "Petručeņa, Krišjānis",
+      "affiliation": "Institute of Mathematics and Computer Science, University of Latvia",
+      "orcid": "0009-0008-5713-5914"
+    }
   ],
-  "keywords": ["quantum walks", "quantum query complexity", "space-bounded computation", "shortest paths", "Lean 4", "formal verification"],
-  "license": "TO-BE-CHOSEN",
-  "version": "0.1.0-draft",
-  "language": "eng"
+  "keywords": [
+    "quantum walks",
+    "quantum query complexity",
+    "space-bounded computation",
+    "shortest paths",
+    "Lean 4",
+    "formal verification"
+  ],
+  "license": "cc-by-4.0",
+  "language": "eng",
+  "notes": "Lean sources, scripts and data are additionally available under Apache-2.0 (see LICENSE in the archive)."
 }

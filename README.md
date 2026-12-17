@@ -2,14 +2,14 @@
 
 **Research draft and partial Lean formalization. Not peer reviewed.**
 
+Krišjānis Petručeņa ([ORCID 0009-0008-5713-5914](https://orcid.org/0009-0008-5713-5914)),
+Institute of Mathematics and Computer Science, University of Latvia.
+
 This repository records a mathematical draft dated 15 December 2026, the
 Lean 4 proofs written for it since then, and the small numerical checks used
 while writing it. It is published as a dated research record. Expert review
 has not yet taken place. The status section states exactly what is and is not
 machine-checked.
-
-> DRAFT FOR THE AUTHORS: authorship, affiliation, licence and the
-> AI-assistance statement below must be completed before any public release.
 
 ## The question
 
@@ -127,17 +127,18 @@ python3 -B src/check_preprint.py
 The ledger is self-attested; the public archive date of this repository is
 the independent timestamp.
 
-## Authorship and AI assistance
+## AI assistance
 
-TO BE COMPLETED BY THE AUTHORS. Suggested wording: *The draft, the Lean
-formalization and the experiments were produced with extensive use of AI
-systems directed by the authors. The authors are responsible for the
-content. AI systems are not authors.*
+The draft, the Lean formalization and the experiments were produced with
+extensive use of AI systems directed by the author. The author is
+responsible for the content. AI systems are not authors.
 
 ## Licence
 
-TO BE CHOSEN. Suggestion: CC BY 4.0 for the text in `preprint/` and `notes/`,
-Apache-2.0 for code and Lean sources (Mathlib's licence).
+- Text in `preprint/` (including the PDF), `notes/` and the Markdown
+  documents: [CC BY 4.0](LICENSE-CC-BY-4.0.txt).
+- Lean sources in `formal/`, Python scripts in `src/`, `formal/` and
+  `results/`, and the data files: [Apache-2.0](LICENSE).
 
 ## Citation
 
