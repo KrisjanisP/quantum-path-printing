@@ -1,0 +1,66 @@
+{
+  "counts": {
+    "base_repeated_mask_levels": 12,
+    "branch_specific_edges": 48,
+    "capacity_vertices_checked": 306,
+    "check_arbitrary_vertex_direction": 257,
+    "check_branch_specific_siblings": 6,
+    "check_code_found": 128,
+    "check_decode_unique": 502,
+    "check_destination_reachable": 420,
+    "check_exit_edge_entry": 324,
+    "check_exit_edge_resume": 96,
+    "check_far_end_entry": 324,
+    "check_far_end_resume": 96,
+    "check_leaf_singleton": 144,
+    "check_nonvacuous_checkpoint_depth": 1,
+    "check_nonvacuous_multi_uncoded": 1,
+    "check_nonvacuous_repeated_levels": 1,
+    "check_printed_bfs_route": 12,
+    "check_raw_exit_entry": 324,
+    "check_raw_exit_resume": 96,
+    "check_resume_cut_starts_here": 132,
+    "check_returned_terminal": 12,
+    "check_uncoded_disjoint": 37,
+    "check_uncoded_second_half": 37,
+    "check_uncoded_skip": 196,
+    "check_uncoded_squared_shrink": 37,
+    "check_volume_logs_telescope": 128,
+    "checkpoint_nodes": 128,
+    "coded_nodes": 128,
+    "instances": 12,
+    "max_checkpoint_depth": 3,
+    "multi_uncoded_groups": 37,
+    "nodes": 336,
+    "off_route_vertices": 162,
+    "repeated_node_levels": 42,
+    "singleton_nodes": 170,
+    "uncoded_nodes": 196,
+    "unequal_capacity_instances": 12
+  },
+  "examples": {
+    "multi_uncoded": {
+      "variant": 0,
+      "level": 1,
+      "volumes": [
+        354,
+        3
+      ],
+      "checkpoint_volume": 437
+    }
+  },
+  "failures": [],
+  "status": "passed",
+  "scope": "Finite deterministic exact classical tree oracles; not a proof or a quantum/time test.",
+  "command": "python3 -B src/direction_experiment.py",
+  "python": "3.14.10",
+  "source_sha256": "30903fe7b9a3e1365528a49db3ee8e49230dd5a7d7443c45a0df5a4ef19987db",
+  "replay_sha256": "e33164f4ede4060f379940ff350991d8e5980c1425c2980e92314a86ffc309ae",
+  "conventions": {
+    "hierarchy": "Hand-selected nested base edge masks and a branch-specific off-route split at one sibling parent, with repeated node levels and final singletons; not hash-generated cuts or disabling.",
+    "codes": "Preselect precisely by exact-volume threshold; deterministic independent SHA-256 score list, finite 64-bit dyadic fractions, exact isolated buckets and C*=1; not an expander walk or majority-law test.",
+    "oracle": "Exact BFS/components; ENTRY obtains the exit edge and far side used for encoding from checkpoint predecessor and ancestor masks, independently checked against the true terminal path; RESUME uses the same recovery. Far endpoints and working paths are discarded before descent. Python retains component sets and test bookkeeping, not a space implementation.",
+    "volumes": "Assigned power-of-two capacities between max(1,degree) and 2n, asserted per vertex; log telescoping checked exactly by multiplying rational ratios.",
+    "limitations": "No randomized confidence, quantum operations, complexity, hash independence theorem, diameter/disable bounds or expander majority law is tested."
+  }
+}

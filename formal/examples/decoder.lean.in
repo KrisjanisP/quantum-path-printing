@@ -1,0 +1,77 @@
+import PathPrinting.ArborDecodeLaw
+open PathPrinting PathPrinting.Physical PathPrinting.Physical.Emit
+
+-- Words are displayed as little-endian bit masks: flag, vertex, port.
+def word (w k : Nat) : Word w := fun i => k.testBit i.val
+
+-- Store all wires in arrays between gates, rather than composing functions.
+abbrev PW := Array Bool
+abbrev PS := PW × PW × PW × Bool
+abbrev PL := ((PW × Bool) × PS) × Bool × PW
+abbrev PB := Array PS × PW × PW × PL
+
+def packW {w : Nat} (a : Word w) : PW := (List.finRange w).map a |>.toArray
+def unpackW {w : Nat} (a : PW) : Word w := fun i => a[i.val]!
+def packS {w : Nat} (a : Switch.Label w) : PS :=
+  (packW a.1, packW a.2.1, packW a.2.2.1, a.2.2.2)
+def unpackS {w : Nat} (a : PS) : Switch.Label w :=
+  (unpackW a.1, unpackW a.2.1, unpackW a.2.2.1, a.2.2.2)
+def packL {u p : Nat} (a : Label u p) : PL :=
+  (((packW a.1.1.1, a.1.1.2), packS a.1.2), a.2.1, packW a.2.2)
+def unpackL {u p : Nat} (a : PL) : Label u p :=
+  (((unpackW a.1.1.1, a.1.1.2), unpackS a.1.2), a.2.1, unpackW a.2.2)
+def packB {u p : Nat} (a : Board u p) : PB :=
+  ((List.finRange (2^p)).map (fun i => packS (a.1.1 i)) |>.toArray,
+   packW a.1.2.1, packW a.1.2.2, packL a.2)
+def unpackB {u p : Nat} (a : PB) : Board u p :=
+  ((fun i => unpackS (a.1[i.val]!), unpackW a.2.1, unpackW a.2.2.1), unpackL a.2.2.2)
+
+def listCase (lead : Nat) (rows : Fin 2 → Nat) (target expected : Nat) : Bool :=
+  let x : Request (Fin 3) 1 := (2, 0)
+  let ys : Replies 3 2 := (word 3 lead, fun i => word 3 (rows i))
+  let z := (listCode 2 1 3).foldl (fun z g => packB (step (by decide) x ys g (unpackB z)))
+    (packB (start (u := 2) (p := 1) (word 4 target)))
+  z == packB (start (u := 2) (p := 1) (word 4 expected))
+
+-- At n=3, u=2, vertex 3 is padded/out of range. The request is
+-- vertex 2; lead 3 encodes flagged vertex 1, so it differs from request.
+def slotCase (lead target expected : Nat) : Bool :=
+  let input := fromSlot (u := 2) (p := 1) (word 4 lead)
+  let z := (code 2 1 3).foldl (fun z g => packL (g.act input (unpackL z)))
+    (packL (blank (u := 2) (p := 1) (word 4 target)))
+  z == packL (blank (u := 2) (p := 1) (word 4 expected))
+
+def matrixCase (column : Fin 4) (bit : Bool) (target expected : Nat) : Bool :=
+  let input := fromMatrix column 2 bit
+  let z := (code 2 2 3).foldl (fun z g => packL (g.act input (unpackL z)))
+    (packL (blank (u := 2) (p := 2) (word 5 target)))
+  z == packL (blank (u := 2) (p := 2) (word 5 expected))
+
+def zeroPortCase (lead row target expected : Nat) : Bool :=
+  let x : Request (Fin 3) 0 := (2, 0)
+  let ys : Replies 3 1 := (word 3 lead, fun _ => word 3 row)
+  let z := (listCode 2 0 3).foldl (fun z g => packB (step (by decide) x ys g (unpackB z)))
+    (packB (start (u := 2) (p := 0) (word 3 target)))
+  z == packB (start (u := 2) (p := 0) (word 3 expected))
+
+-- Expected masks below are hand computed, not Adapter.decode or list_run.
+-- All compare the *entire* packed board/label, including every scratch wire.
+#eval show IO Unit from do
+  let cases : List (String × Bool) := [
+    ("duplicate reverse, first port 0", listCase 3 (fun _ => 5) 10 9),
+    ("only second reverse", listCase 3 (fun i => if i.val == 1 then 5 else 1) 10 1),
+    ("absent reverse", listCase 3 (fun _ => 1) 10 10),
+    ("missing lead", listCase 2 (fun _ => 5) 10 10),
+    ("out-of-range lead", listCase 7 (fun _ => 5) 10 10),
+    ("p=0 success", zeroPortCase 3 5 6 5),
+    ("p=0 absent", zeroPortCase 3 1 6 6),
+    ("slot success port 1", slotCase 11 10 1),
+    ("slot missing", slotCase 10 10 10),
+    ("slot out-of-range", slotCase 7 10 10),
+    ("matrix valid", matrixCase 1 true 18 1),
+    ("matrix false", matrixCase 1 false 18 18),
+    ("matrix padded", matrixCase 3 true 18 18)]
+  for (name, ok) in cases do
+    unless ok do throw (IO.userError s!"FAILED: {name}")
+  IO.println s!"{cases.length} decoder cases passed, including exact scratch reset."
+

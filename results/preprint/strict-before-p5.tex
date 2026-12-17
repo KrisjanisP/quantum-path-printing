@@ -1,0 +1,484 @@
+\section{When deleting any path edge is costly}\label{sec:strict}
+
+We prove \thmref{thm:electrical}(A). Direct comparison against
+the path length would require resolving a possibly tiny gap, even
+if we knew that length. Instead we test a proposed edge on shorter
+and shorter intervals. The endpoints of these intervals are sampled,
+so even a correct proposal can encounter a bad test. Two facts
+make the approach work. Most samples are reliable on sufficiently
+long intervals, and the intervals where we cannot certify a split
+share a bounded supply of resistance deficit.
+
+\subsection{Resistance deficit}
+
+Fix the promised path \(P\) for the analysis. It is uniquely shortest:
+any other simple route of length at most \(|P|\) would survive
+the deletion of some edge of \(P\). For any nonempty interval
+\(I=P[x,y]\), write
+\[
+     \ell_I=|I|,\quad r_I=R(x,y),\quad
+     \delta_I=\ell_I-r_I,\quad S=\delta_P .
+\]
+We call \(\delta_I\) the \emph{deficit}. It measures how much the
+rest of the graph lowers the energy below that of sending a unit
+along \(I\). Use \(g_I=g_{xy}\) from \eqref{eq:coordinate} in the
+original graph. When the interval is clear write \(\ell,r\) for
+\(\ell_I,r_I\).
+
+\begin{lemma}[Consequences of strict deletion]\label{lem:deficit}
+Every nonempty interval of \(P\) satisfies (A) for its own terminals.
+For disjoint subintervals \(A\) of \(I\), \(\sum_A\delta_A\le\delta_I\).
+On each interval \(I\) its unit flow \(F\), oriented along the path,
+has the properties
+\begin{equation}\label{eq:forward}
+  \tfrac12<F_e\le1\quad(e\in I),\qquad
+  \ell/2\le r\le\ell,\qquad
+  \sum_{e\notin I} F_e^2\le\delta_I .
+\end{equation}
+For each path edge \(e=uv\) write \(A_e=R_{G-e}(u,v)\). Then
+\begin{equation}\label{eq:alternate}
+  A_e>S-1,\qquad \delta_I\ge\frac{1}{1+A_e}\quad(e\in I).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Apply the resistance triangle inequality to the prefix, interval
+and suffix in \(G-e\), for \(e\in I\). The two outside resistances
+are at most their lengths, so \(R_{G-e}(x,y)>\ell\). Applying
+the triangle in \(G\) gives superadditivity of the nonnegative
+deficits.
+
+The current and resistance bounds are due to
+\WP~\cite[Lemmas~5 and 6]{wesoowski2024advances}. We include a
+proof that also applies to a single edge with \(R'=R_{G-e}(x,y)>\ell\).
+Disconnection gives \(F_e=1\). Otherwise let \(F'\) be the new
+unit flow, extended by zero at \(e\), and let \(T\) send a unit along
+the path. If \(D\) is the potential drop across the missing edge
+in the new unit-current potential, then
+\[
+      \langle F',F\rangle=r=R'-DF_e,\qquad
+      \langle F',T\rangle=R'-D .
+\]
+The first equality uses orthogonality of \(F\) to \(F'-F\);
+the others sum the new gradient against the two old flows, omitting
+the missing entry. Since \(R'>r\), \(F_e\ne0\). Thus
+\[
+  \langle F'-F,T-F\rangle=(R'-r)(1-1/F_e).
+\]
+The two squared norms are \(R'-r\) and \(\ell-r\).
+Cauchy-Schwarz gives \((1-1/F_e)^2\le(\ell-r)/(R'-r)<1\).
+Along \(I\), the increments of \(g_I\) are the forward currents.
+Summing gives \(r\ge\ell/2\), and
+\(\sum_{e\in I}F_e^2\ge\sum_{e\in I}(2F_e-1)=2r-\ell\),
+proving the last part of \eqref{eq:forward}.
+
+For \eqref{eq:alternate} use the full \(s,t\) flow, denoted by \(F^P\).
+For a nonbridge, cancelling its value on \(e\) by a circulation
+of minimum energy costs \((F_e^P)^2(1+A_e)\): cancel the edge
+and send the same current between its ends in \(G-e\).
+Orthogonality makes this cost the increase in terminal resistance
+under deletion, a standard identity
+\cite[Lemma~3]{gupta2019electrical}. The increase exceeds \(S\)
+and \(\abs{F_e^P}\le1\). For the second inequality use
+\(\delta_I\ge1-R(u,v)=1/(1+A_e)\) by the triangle and the
+parallel combination of an edge and its complement. Both assertions
+hold for bridges.
+\end{proof}
+
+Here is the reason to work at the scale of \(S\). On an interval
+of length much greater than \(S\), the last bound of
+\eqref{eq:forward} makes off-path samples rare relative to genuine
+ones. On an interval of length much less than \(S\), deleting any
+edge of the interval has an easily measured effect: by the triangle
+and \eqref{eq:alternate},
+\begin{equation}\label{eq:short-effect}
+       R_{G-e}(x,y)\ \ge\ A_e-(\ell-1)>S-\ell .
+\end{equation}
+The main difficulty is to get from the first scale to the second.
+
+\subsection{A test for an oriented edge}
+
+For now fix a power of two \(B\) with
+\begin{equation}\label{eq:guess}
+         \max(1,S)\le B\le 2\max(1,S).
+\end{equation}
+We will try all such scales without needing to recognize a correct
+guess. A \emph{true call} has terminals \(x,y\) in order on \(P\)
+and corresponds to \(I=P[x,y]\). A proposed edge \(e=uv\) is
+\emph{forward} if it occurs in this order on \(I\). Call a forward
+edge \emph{central} if \(g_I(u)\in[r/3,2r/3]\) when \(r\ge16\);
+when \(r<16\) all forward edges are central. The increment bounds
+in \eqref{eq:forward} give at least a constant times \(\ell\)
+central edges.
+
+\begin{lemma}[Testing on a smaller interval]\label{lem:test}
+There are absolute constants \(D_0\ge2^{32}\) and \(\xi>0\) with
+the following property. On a true call with \eqref{eq:guess},
+a test of any proposed oriented edge has, with arbitrarily high
+inverse-polynomial confidence, both guarantees below:
+\begin{enumerate}
+\item Only forward edges are accepted.
+\item A central edge \(uv\) is accepted unless some subinterval
+\(A\subseteq I\), lying entirely within \(4D_0 B\) steps of \(u\)
+along \(P\), has \(\delta_A\ge\xi B\).
+\end{enumerate}
+After a shared scale search and clock calibration for \(I\), the
+test uses polylogarithmically many probes and samples at that clock,
+and a constant number of classical words.
+\end{lemma}
+
+We give the test before proving its guarantees. It maintains two
+endpoints, initially \(x,y\). The path between them is called the
+\emph{bracket} in the analysis. A bracket \(A=P[a,b]\) is true
+if its endpoints occur in this order on \(I\). The algorithm does
+not know which brackets are true. It can abandon a test without
+writing anything.
+
+\heading{Scale and clock.}
+Use \eqref{eq:scale} in \(G\) on the call \(I\) and set \(H_I=4h_I\)
+for the returned \(h_I\). Then \(\ell\le H_I\le16\ell\).
+Run the plus stopping rule at scale \(L_I=256H_I\) to get a
+clock for all the tests in this call. Take
+\(\eps=\eps_0/\lceil\log_2(2n)\rceil^3\) and \(\theta\) a
+sufficiently small multiple of \(\eps^2\).
+By \lemref{lem:reuse}, \eqref{eq:signal} and \eqref{eq:flow}
+have error at most \(\eps\) for terminals on \(I\) and scales
+at most \(L_I\). Even a false proposal gets only this much
+time per probe.
+
+On each new bracket \(A\), find \(h_A\) by \eqref{eq:scale}
+at the fixed clock and put \(H_A=4h_A\). On a true bracket
+\(|A|\le H_A\le16|A|\). Inverting readings at \(H_A\) gives
+an estimate \(\hat r\) of \(r_A\), and by \eqref{eq:coordinate}
+estimates of \(g_A(v)\) at \(v\in A\), all to error
+\(O(\eps r_A)\). Clamp also on other queries, for which we may
+use arbitrary answers. Enforce the scale limit \(L_I\) and reject
+the run on exhaustion, equality of bracket endpoints or invalid
+data.
+
+\heading{A jump of width \(w\).}
+Estimate the proposed tail coordinate \(z_*=g_A(u)\), rejecting
+unless the estimate is in \([\hat r/16,15\hat r/16]\). In the
+following instructions \(z_*\) denotes this fixed estimate.
+Choose two new endpoints whose estimated coordinates lie respectively
+in the bands
+\begin{equation}\label{eq:bands}
+              z_*-[w,2w]\qquad\text{and}\qquad z_*+[w,2w].
+\end{equation}
+For each band separately, take fresh edge samples on the bracket
+at scale \(h_A\). Ignore nulls. On each edge choose one endpoint
+fairly, and keep the first such vertex in the band. If either
+search fails within a sufficiently large constant times \(\log(2n)\)
+draws, reject. Otherwise replace the old endpoints by the two new
+ones. Figure~\ref{fig:jump} shows a successful jump.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,>=Stealth,font=\small]
+  \fill[black!14] (3,-.25) rectangle (4.4,.25);
+  \fill[black!14] (7.2,-.25) rectangle (8.6,.25);
+  \draw[thick] (0,0)--(11.6,0);
+  \foreach \x in {0,3,4.4,5.8,7.2,8.6,11.6}
+     \draw (\x,-.09)--(\x,.09);
+  \node[below=4pt] at (0,0) {\(0\)};
+  \node[above=3pt] at (0,0) {\(a\)};
+  \node[below=4pt] at (11.6,0) {\(r_A\)};
+  \node[above=3pt] at (11.6,0) {\(b\)};
+  \node[above=7pt] at (3.7,0) {left band};
+  \node[above=7pt] at (7.9,0) {right band};
+  \draw[line width=1.5pt,->] (5.8,0)--(6.34,0);
+  \node[above=4pt] at (6,0) {\(e\)};
+  \node[below=4pt] at (5.8,0) {\(z_*\)};
+  \foreach \x/\lab in {3.45/a',8.18/b'}{
+     \fill (\x,0) circle (2.1pt);
+     \node[below=5pt] at (\x,0) {\(\lab\)};
+     \draw[densely dashed] (\x,-.6)--(\x,-.96);
+  }
+  \draw[<->] (3.45,-.88)--node[fill=white,inner sep=2pt]{new bracket}(8.18,-.88);
+  \draw[<->] (3,.92)--node[above,inner sep=1.5pt]{\(w\)}(4.4,.92);
+  \draw[<->] (4.4,.92)--node[above,inner sep=1.5pt]{\(w\)}(5.8,.92);
+\end{tikzpicture}
+\caption{A jump, in voltage coordinates and not to scale.
+If both accepted endpoints come from the true path, they surround
+a correct proposal. A proposal off the path may give a misleading
+coordinate; the final deletion test still rejects it whenever the
+bracket is true.}
+\label{fig:jump}
+\end{figure}
+
+\heading{One run.}
+While \(\hat r>D_0 B\), jump with \(w=\hat r/512\), updating
+the estimates after every jump. Upon leaving the loop, make one
+additional jump with \(w=B/2^{22}\) if \(B\ge2^{32}\) and
+\(\hat r\ge B/1024\). Otherwise omit this jump. Cap the total
+number of jumps at \(O(\log n)\). On the final bracket test, in order,
+\begin{equation}\label{eq:two-checks}
+   R_{G-e}(a,b)\text{ is }\largeR\text{ at }4H_A,\qquad
+   R_{G-e}(a,u)\text{ is }\smallR\text{ at }H_A .
+\end{equation}
+Both must pass. If the bracket is true, the first check forces
+\(e\in A\) since otherwise a path of length at most \(H_A\)
+survives. For a reversed proposal \(R_{G-e}(a,u)>3H_A\) by the
+triangle via the surviving suffix, so the second check fails.
+Conversely a forward edge on \(A\) passes both checks whenever
+\(R_{G-e}(a,b)>8H_A\).
+
+\begin{proof}[Proof of \lemref{lem:test}]
+We track the process only until the first endpoint drawn from
+outside the true bracket. All probability bounds below are uniform
+conditional on the history up to that point.
+
+\heading{Finding the two endpoints.}
+Suppose the bracket is true and the target estimate is admitted.
+Every width used is at least 64; the bands are inside \([0,r_A]\).
+Their widths are at least a fixed positive fraction of \(r_A\)
+once \(D_0\) is fixed. Choose \(\eps_0\) sufficiently small that
+errors on true vertices are below \(w/8\). The middle half of
+either band contains at least \(w/3\) distinct forward edge tails,
+since the coordinate increments are at most one. A band enlarged
+by \(w/8\) on both sides contains only \(O(w)\) path vertices,
+since increments are at least \(1/2\).
+
+Call a draw genuine if the sampled edge is in \(A\). The prefactor
+\(h_A/(h_A+r_A)^2\) in \eqref{eq:flow} lies between \(1/(64r_A)\)
+and \(1/r_A\) by \eqref{eq:scale} and \(r_A\ge1/2\). Thus the
+per-draw probability of a genuine hit lies between \(c_1w/r_A\)
+and \(c_2w/r_A\) for absolute positive constants. For the lower
+bound count the middle-half tails, allowing for the fair endpoint
+choice and \(F_e^2\ge1/4\). For the upper bound count both endpoints
+in the enlarged band. We have absorbed the error \(\eps\) into the
+constants. The probability of a nongenuine hit is at most
+\(\delta_A/r_A+\eps\), by \eqref{eq:forward}. This last bound
+requires no guarantee about how the algorithm classifies such a hit.
+
+The probability of exhausting the draw limit is arbitrarily small
+inverse polynomial. Comparing hit probabilities gives the following
+bounds for the first hit in a band, up to that exhaustion error:
+\begin{align}
+  \Pr[\text{nongenuine}]&\le C_1(\delta_A+\eps r_A)/w ,
+       \label{eq:false-hit}\\
+  \Pr[\text{genuine}]&\ge c_3 w/(w+\delta_A). \label{eq:true-hit}
+\end{align}
+For example, the probability of a nongenuine hit on each draw is
+at most the right side of \eqref{eq:false-hit} times that of a
+genuine hit. Sum over histories with no earlier hit. The constants
+in both displays are independent of \(D_0\).
+
+\heading{What a genuine jump preserves.}
+Two genuine hits give an ordered subinterval of length at most
+\(10w\): their coordinates differ by at most \(4.25w\). If the
+proposed edge is forward and inside the bracket, its tail has
+between \(0.75w\) and \(4.5w\) path steps to each chosen endpoint,
+on opposite sides. Thus the edge stays inside. In the new bracket,
+each side of the tail has voltage span between \(0.375w\) and
+\(4.5w\) by \eqref{eq:forward}. Its new coordinate lies at least
+a \(1/13\) fraction of the range from either end. It will pass
+the next steering test. A central edge passes the initial test
+whenever a jump is needed. Even with a spurious target, every
+genuine loop jump reduces resistance by a factor at least 32,
+so the cap suffices.
+
+\heading{Rejecting wrong edges.}
+Over all loop jumps the probability of a first nongenuine choice
+is at most
+\begin{equation}\label{eq:loop-loss}
+     O(1/D_0+\eps\log(2n))
+\end{equation}
+apart from exhaustion errors. Indeed \(\delta_A\le S\le B\);
+in \eqref{eq:false-hit} sum \(B/r_A\) backwards along geometrically
+decreasing resistances, each at least \(D_0B/2\). This estimate
+also holds for adaptive histories by summing conditional failure
+probabilities up to the first failure.
+
+If a last jump is required, \eqref{eq:true-hit} gives a probability
+at least \(q>0\) for two genuine hits, conditional on its target
+being admitted and its input bracket being true. Here \(q\) can be
+chosen independent of \(D_0\): \(w/B=2^{-22}\) and
+\(\delta_A\le B\). Take a smaller \(q\) to allow for exhaustion.
+Without that jump the same lower bound suffices. Early rejection
+helps soundness. By \eqref{eq:two-checks}, a false or reversed
+proposal is rejected with probability at least \(q/2\) if \(D_0\)
+is large enough and \(\eps_0\) small enough.
+
+\heading{Accepting good edges.}
+Take a central candidate with no exceptional subinterval as in the
+lemma. On the genuine trajectory, after the loop we have a bracket
+containing \(u\) of length at most \(4D_0B\). Thus its deficit
+is below \(\xi B\). If the final jump is used, \eqref{eq:false-hit}
+bounds its failure probability by
+\(O(2^{22}(\xi+D_0\eps))\).
+
+For \(B\ge2^{32}\) the final true bracket has length less than
+\(B/384\). The last jump gives at most \(10B/2^{22}\); if skipped,
+use \(\hat r\ge3r_A/4\) and \(|A|\le2r_A\).
+Since \(S\ge B/2\), \eqref{eq:short-effect} yields
+\[
+         R_{G-e}(a,b)>S-|A|>128|A|\ge8H_A .
+\]
+For \(B<2^{32}\), use \(\delta_A<\xi B\) and
+\eqref{eq:alternate} to obtain
+\(R_{G-e}(a,b)>1/(\xi B)-|A|>128|A|\), since
+\(|A|\le4D_0B\) and we may choose \(\xi<(516D_0\,2^{64})^{-1}\).
+So \eqref{eq:two-checks} passes in both cases.
+
+Choose first \(q\) from \eqref{eq:true-hit}, then \(D_0\) large,
+then \(\xi\) small, then \(\eps_0\) small and the draw limits
+large. The failure probability for this central edge is then
+at most \(q/8\), including \eqref{eq:loop-loss}. All constants
+may be rounded conservatively to dyadics. Repeat the run independently
+\(O(\log n)\) times conditional on the shared setup, accepting at
+success fraction at least \(1-q/4\). Concentration proves both assertions. Each
+run overwrites its bracket and uses only counters, a constant
+number of labels and logarithmic-bit estimates.
+\end{proof}
+
+\subsection{Only constantly many guesses}
+
+The test is useful even though the algorithm cannot tell which
+true edges are exceptional. We first run a recursion without
+printing anything. This \emph{dry run} checks the walk it would have
+printed and counts its length. It may have to guess a split.
+
+\heading{Splitting a nonempty interval.}
+Propose \(O(\log n)\) independent edge samples at scale \(h_I\)
+with a fair orientation, discarding nulls. For each proposal \(uv\)
+that passes \lemref{lem:test}, require the estimates at scale
+\(H_I\) of both \(R(x,v)\) and \(R(u,y)\) to be at least
+\(H_I/4096\). Use the first such proposal. If none passes, take
+\emph{one fresh sample} with a fair orientation and use it without
+tests; abort this run on a null. This last step is called a guess.
+
+On accepting a forward edge the balance check ensures that the
+two remaining lengths are at most \((1-\rho)\ell\), for instance
+with \(\rho=2^{-14}\). Indeed each of the two measured separations
+in edges is at least the corresponding resistance, and errors can
+be made below \(H_I/8192\). Every central edge passes: for \(r\ge16\)
+each separation is at least \(r/3\) and the corresponding resistance
+at least \(r/6\); for \(r<16\) each separation is at least one
+and \(\ell\le32\). A fresh guess has probability at least an
+absolute \(p_*>0\) of being central and forward, by the number of
+central edges and \eqref{eq:flow}, including the fair orientation
+and sampling error.
+
+\begin{lemma}[Packing the exceptions]\label{lem:packing}
+On a true balanced trajectory and for the guess \eqref{eq:guess},
+apart from inverse-polynomial failure, guesses are needed in only
+constantly many calls of the entire dry run.
+\end{lemma}
+\begin{proof}
+If \(\delta_I<\xi B\), every central edge is nonexceptional.
+In any interval there are only \(O(B)\) exceptional positions:
+choose a maximal subset of them spaced more than \(8D_0B+2\)
+steps apart. Their witness intervals in \lemref{lem:test} are
+disjoint and have total deficit at most \(S\). There are at most
+\(S/(\xi B)\le1/\xi\) such positions in the subset, and every
+exceptional position lies within \(8D_0B+2\) steps of one of them.
+For \(\ell>C_2B\) with a large enough absolute \(C_2\), a constant
+fraction of all edges are therefore nonexceptional central edges.
+In either favorable case the probability that none of the proposals
+works is arbitrarily small inverse polynomial.
+
+Thus a call needing a guess must satisfy
+\begin{equation}\label{eq:bad-calls}
+     \xi B\le\ell\le C_2B,\qquad\delta_I\ge\xi B .
+\end{equation}
+Each descending chain contains only constantly many such calls
+by geometric shrinkage. Group these calls by the number of their
+ancestors also satisfying \eqref{eq:bad-calls}. Intervals in a
+group are disjoint, so their number is at most \(1/\xi\) by
+superadditivity. Both bounds are independent of \(n\).
+\end{proof}
+
+\heading{The success probability of one dry run.}
+Recurse on \(x,u\), traverse \(uv\), and recurse on \(v,y\);
+equal endpoints need no action. To analyze the run, abort if a
+guess is needed outside \eqref{eq:bad-calls}. At every remaining
+guess condition \emph{just this fresh draw} on being central and
+forward. With high probability the resulting process follows the
+true path and is balanced, by the test and packing lemmas, applied
+up to the first error. On each such history restoring the original
+law of these draws multiplies its probability by the product of
+their conditional success probabilities. That product is at least
+\(p_*^{O(1)}\). Thus an ordinary dry run has a constant probability
+of following the path in balanced order. This argument requires
+neither recognizing exceptional calls nor conditioning earlier
+estimates on future success.
+
+\subsection{A verified split without storing a walk}
+
+If we could store a successful dry run, we could just print it.
+Instead we retain only the length, the root edge and the two child
+lengths. A last label and counter suffice to verify that the
+simulated stream is a walk from the specified start to the specified
+end. Check each edge at the slot returned by its sample and check
+the joins. Require both child lengths to be at most \(1-\rho\)
+times the total length at the root. Reject on any inconsistency.
+A walk of minimum possible length cannot repeat a vertex. By
+uniqueness, every valid walk attaining the true distance has its
+root edge on the required path, though different runs may choose
+different root edges.
+
+We must give every run enough time to find the optimum. Stopping
+at the first valid walk would risk accepting a longer one.
+
+\begin{lemma}[Budget for a dry run]\label{lem:dry}
+At a true print call \(I\), use its scale \(L_I\) and a second
+stopping rule with tolerance \(\theta_*\), a sufficiently small
+constant multiple of \(\theta\). Let \(J_*\) be its clock.
+Every dry run following a true balanced trajectory on \(I\)
+fits in \(\soft(J_*)\) time on accurate readings.
+\end{lemma}
+\begin{proof}
+By \lemref{lem:reuse} the budget clock gives a profile \(q\)
+equal to one throughout \(I\), with
+\(\energy_G(q)\le16\theta_*/L_I\) and
+\(\norm q_c^2\le16\theta_*J_*^2/L_I\).
+On each descendant \(A\), including \(I\), take a profile \(f_A\)
+from \lemref{lem:profiles} with \(\gamma=1/2\), \(U=1\) and
+energy at most \(c_4\theta/|A|\) for a sufficiently small absolute
+\(c_4\). Use the product \(q f_A\). It still equals one on \(A\)
+and its energy is at most twice the sum of the energies, by the
+product rule on an edge and the range \([0,1]\). This is at most
+\(\theta/(4L_A)\) by choosing \(c_4\) and \(\theta_*/\theta\)
+small enough, since \(L_A\le4096|A|\) and \(L_I\ge |A|\).
+At each dry depth the pointwise part of \lemref{lem:profiles}
+gives
+\[
+    \sum_A \norm{q f_A}_c^2\le \soft(1)\norm q_c^2 .
+\]
+Thus \eqref{eq:profile} and Cauchy-Schwarz bound the total cost
+at that depth by \(\soft(\sqrt{\ell\norm q_c^2})=\soft(J_*)\).
+There are only logarithmically many depths.
+\end{proof}
+
+\begin{proof}[Completion of \thmref{thm:electrical}(A)]
+At each nonempty print call run \(O(\log n)\) independent dry
+trials for each dyadic \(B\) from one through \(2^{\lceil\log_2 n\rceil}\).
+Cap each trial by the bound in \lemref{lem:dry}; a timeout discards
+only that trial. At least one choice satisfies \eqref{eq:guess}
+for the original \(S\), even in a short descendant. All the
+success arguments apply to that choice conditional on the print
+history. With high probability some trial attains the true length.
+Retain the root data of the shortest valid trial, or abort if none
+is valid.
+
+Write \(s\) once. A print call on \(x,y\) returns immediately
+if \(x=y\); otherwise it finds the verified root edge \(uv\),
+prints the left part recursively, appends \(v\), and prints the
+right part recursively. Each call omits its starting vertex.
+The uniqueness of every true subpath allows the child calls to
+choose new splits independently. No trial randomness is replayed.
+
+Each print call costs \(\soft(J_*)\), including failed trials and
+incorrect guesses of \(B\), plus finding its initial scale.
+By \lemref{lem:profiles} and the accounting rule, the scale searches
+and budget clocks cost \(\soft(\sqrt{Wd})\) in total over the
+balanced print recursion. We keep at most a print stack and one
+dry stack, each with \(O(\log n)\) frames of constantly many
+logarithmic words. All quantum experiments reuse logarithmic
+scratch. Enforce these depth bounds, polynomial loop and register
+limits, and the total cap \(\soft(\sqrt{MK})\), aborting on global
+exhaustion. On the joint good event no intended successful
+computation is cut short. The error convention of \secref{sec:local}
+and a union bound over the actual print calls give the claim.
+\end{proof}

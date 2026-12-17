@@ -1,0 +1,176 @@
+{
+  "counts": {
+    "check_J1_identity": 12,
+    "check_constrained_variational_bound": 48,
+    "check_disconnected_equal_readings": 12,
+    "check_disconnected_limit": 3,
+    "check_discriminant": 12,
+    "check_limit_resistance": 9,
+    "check_orthogonal_U": 12,
+    "check_plus_minus_gap": 60,
+    "check_plus_zero_limit": 9,
+    "check_projection_error_le_plus": 60,
+    "check_reused_clock_trial_bound": 48,
+    "check_soft_variational_equality": 48,
+    "check_terminal_inverse_block": 48,
+    "check_unconditional_edge_flow": 9,
+    "scenario_connected": 3,
+    "scenario_filtered_connected": 3,
+    "scenario_filtered_disconnected": 3,
+    "scenario_nearby_terminals": 3
+  },
+  "max_errors": {
+    "orthogonal_U": 8.881784197001252e-16,
+    "discriminant": 2.220446049250313e-16,
+    "limit_resistance": 1.1102230246251565e-15,
+    "unconditional_edge_flow": 2.7755575615628914e-16,
+    "plus_zero_limit": 5.840224252124053e-16,
+    "projection_error_le_plus": 3.469446951953614e-18,
+    "plus_minus_gap": 0,
+    "J1_identity": 2.220446049250313e-16,
+    "terminal_inverse_block": 8.881784197001252e-15,
+    "constrained_variational_bound": 0,
+    "soft_variational_equality": 7.771561172376096e-16,
+    "reused_clock_trial_bound": 0,
+    "disconnected_limit": 1.3445398424253395e-31,
+    "disconnected_equal_readings": 0
+  },
+  "examples": [
+    {
+      "case": "connected",
+      "h": 1,
+      "J": 16,
+      "R": 1.6249999999999998,
+      "P_plus": 0.015232121269831426,
+      "P_minus": 0.3843090806528435,
+      "trial_upper": 0.015514029747808333
+    },
+    {
+      "case": "filtered_connected",
+      "h": 1,
+      "J": 16,
+      "R": 2.6666666666666687,
+      "P_plus": 0.01521873854560174,
+      "P_minus": 0.2767419792574496,
+      "trial_upper": 0.015491386448597723
+    },
+    {
+      "case": "filtered_disconnected",
+      "h": 1,
+      "J": 16,
+      "R": null,
+      "P_plus": 0.015070154677314119,
+      "P_minus": 0.015070154677314119,
+      "trial_upper": 0.015491386448597723
+    },
+    {
+      "case": "nearby_terminals",
+      "h": 1,
+      "J": 16,
+      "R": 1.9999999999999996,
+      "P_plus": 0.015168890084813168,
+      "P_minus": 0.3356173323356304,
+      "trial_upper": 0.015565713439997507
+    },
+    {
+      "case": "connected",
+      "h": 2,
+      "J": 16,
+      "R": 1.6249999999999998,
+      "P_plus": 0.029968418339408193,
+      "P_minus": 0.5552075258549778,
+      "trial_upper": 0.031028059495616666
+    },
+    {
+      "case": "filtered_connected",
+      "h": 2,
+      "J": 16,
+      "R": 2.6666666666666687,
+      "P_plus": 0.029956172204334094,
+      "P_minus": 0.4334928730882059,
+      "trial_upper": 0.030982772897195445
+    },
+    {
+      "case": "filtered_disconnected",
+      "h": 2,
+      "J": 16,
+      "R": null,
+      "P_plus": 0.029370052484658335,
+      "P_minus": 0.029370052484658335,
+      "trial_upper": 0.030982772897195445
+    },
+    {
+      "case": "nearby_terminals",
+      "h": 2,
+      "J": 16,
+      "R": 1.9999999999999996,
+      "P_plus": 0.029868031700836788,
+      "P_minus": 0.5025526135682997,
+      "trial_upper": 0.031131426879995015
+    },
+    {
+      "case": "connected",
+      "h": 4,
+      "J": 16,
+      "R": 1.6249999999999998,
+      "P_plus": 0.058125014198620165,
+      "P_minus": 0.7139530419651434,
+      "trial_upper": 0.06205611899123333
+    },
+    {
+      "case": "filtered_connected",
+      "h": 4,
+      "J": 16,
+      "R": 2.6666666666666687,
+      "P_plus": 0.0581182317377492,
+      "P_minus": 0.6047694059308341,
+      "trial_upper": 0.06196554579439089
+    },
+    {
+      "case": "filtered_disconnected",
+      "h": 4,
+      "J": 16,
+      "R": null,
+      "P_plus": 0.05589707814487738,
+      "P_minus": 0.05589707814487738,
+      "trial_upper": 0.06196554579439089
+    },
+    {
+      "case": "nearby_terminals",
+      "h": 4,
+      "J": 16,
+      "R": 1.9999999999999996,
+      "P_plus": 0.05797272482204918,
+      "P_minus": 0.6689106329214454,
+      "trial_upper": 0.06226285375999003
+    }
+  ],
+  "failures": [],
+  "status": "passed",
+  "scope": "Finite deterministic floating-point tests only; not a proof.",
+  "python": "3.14.10",
+  "numpy": "2.5.4",
+  "threads": {
+    "OPENBLAS_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1"
+  },
+  "command": "OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 -B src/capacity_experiment.py",
+  "tolerance": 2e-09,
+  "source_sha256": "c3dfe0b6b6cad192d1db01acfcb08450ebc313edba07958844a82c490f6972c9",
+  "replay_sha256": "0d74d3fd6b772e5735177b2134db21093a5a63fbba623a681084a644a2fdae4e",
+  "conventions": {
+    "slots": "fixed original reciprocal ports; filtered edges leave null slots",
+    "limit": "SVD projection onto ker(I-U), unconditional edge probabilities",
+    "reuse": "base (0,4) plus-energy minimizer at same h,J; reset changed terminal values to one; evaluate on filtered graph",
+    "capacities": [
+      4,
+      2,
+      4,
+      4,
+      1,
+      1
+    ],
+    "floating_point": "absolute tolerance; pinv for isolated unpinned components"
+  }
+}

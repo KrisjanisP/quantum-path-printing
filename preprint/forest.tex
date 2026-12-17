@@ -1,0 +1,451 @@
+\section{Printing a forest path with a logarithmic stack}\label{sec:forest}
+
+In a forest there is no ambiguity about the answer. There is still
+a storage problem. Splitting the path in half and saving just one
+destination per level already costs \(O(\log^2 n)\) bits. Returning
+to the original destination every time we lose a label could make
+the computation much slower.
+
+We prove \thmref{thm:forest} by storing \emph{directions} instead.
+Cutting edges at several rates gives nested components. Within
+a component \(V\), any vertex beyond the exit of a smaller component
+\(D\) tells us which way to leave \(D\). If many vertices work we
+can name one cheaply. If few work we save nothing. The point is
+that there cannot be many such omissions before we have to start
+saving directions again.
+
+\subsection{Local operations in a tree}
+
+Write \(m(V)=\sum_{v\in V}c_v\) for the volume of a component \(V\)
+in a forest obtained by a reversible edge filter. Suppose we have a
+vertex of \(V\) and a polynomially bounded power of two \(H\ge1\)
+bounding its diameter.
+We use the following operations, each with arbitrarily high
+inverse-polynomial confidence in \(\soft(\sqrt{H m(V)})\) time
+and \(O(\log n)\) total scratch. All filters and vertex predicates
+in this section use polylogarithmic time and logarithmic space.
+
+\begin{lemma}[Component queries]\label{lem:component}
+We can obtain an upper estimate \(U_V\) with
+\(m(V)\le U_V\le C_*m(V)\) for an absolute constant \(C_*\).
+We can decide if a specified vertex set meets \(V\) and if so
+find a member. On a path between two specified vertices of \(V\)
+we can find the first edge satisfying a predicate, in path order,
+or report that none exists.
+\end{lemma}
+\begin{proof}
+In the circuit of \appref{app:walk}, take just one special slot
+\(S\) at the given vertex \(x\), start in \(S\), and set the scale
+to \(H\). For a target set \(T\), skip the local reflection at all
+vertices of \(T\). In the notation of the appendix this removes
+their columns from the isometry in \(I-2VV^*\). The remaining
+columns are still orthonormal, so this is again a reflection.
+It needs just a controlled predicate test at each step.
+The one-slot reading is
+\begin{equation}\label{eq:one-pin}
+  \min_{f|_T=0}\left\{(1-f(x))^2+
+      \tfrac H2\bigl(\energy(f)+\tau\norm f_c^2\bigr)\right\}.
+\end{equation}
+Here energies use the filtered graph. Indeed omitting these columns
+removes the corresponding rows of \(B\) in \eqref{eq:discriminant}.
+With one pin, the matrix to invert in \eqref{eq:terminal-block} is
+the principal submatrix of
+\(L_D+(2/H)\mathbf e_x\mathbf e_x^\top+\tau C\) outside \(T\),
+where \(D\) is the filtered forest. Its quadratic form is the
+original one on vectors extended by zero on \(T\). Completing the
+square gives \eqref{eq:one-pin}; if \(x\in T\), the reading is one.
+
+Start with \(T=\varnothing\). Double the clock \(J\) from two,
+estimating the reading to additive error \(1/512\). Stop when
+the estimate is at most \(1/128\).
+The indicator of \(V\) suffices for stopping by
+\(J=O(\sqrt{H m(V)})\). At the stopping clock the minimizer is
+at least \(1/2\) everywhere on \(V\): its value at \(x\) is at
+least \(1-1/8\), and its change along any path of length \(H\)
+or less is at most \(\sqrt{2/64}\). Thus \(m(V)\le J^2/H\).
+Use \(U_V=J^2/H\). For example \(C_*=1024\) suffices since
+the indicator gives a reading at most \(H m(V)/J^2\).
+
+For general \(T\), if a target is present, let \(z=f(x)\).
+The objective is at least \((1-z)^2+z^2/2\ge1/3\) by using
+the path to that target. Otherwise the indicator of \(V\)
+gives a reading at most \(1/16\) at clock \(4J\).
+Search by label prefixes to recover a target. The same test
+at \(4J\) works from any vertex in \(V\) after further deletions:
+its new component has no greater volume and still has diameter
+at most \(H\), since this is a forest.
+
+In particular two vertices in \(V\) disconnect upon removing
+all qualifying edges exactly when their path contains one.
+To find the first, bisect the path. On a nonempty piece of length
+\(l\), use \eqref{eq:scale} and \eqref{eq:flow} on its endpoints
+in the component forest. Resistance equals length, so with constant
+probability a draw gives a path edge whose two remaining pieces
+have length at most \(3l/4\). Indeed the flow is one on each
+path edge and vanishes elsewhere. The ideal law puts at least
+\(4/25\) on the path, at least half of it on such edges. Allow
+event error \(1/100\). Test membership by disconnecting
+the two ends of the piece on deleting the edge; orient by testing
+which endpoint stays connected to the start. Only after these
+tests do we use the sampled vertices. Estimate lengths by
+\eqref{eq:signal} at four times the returned scale. Signal error
+\(10^{-4}\) gives length error at most \(64\cdot10^{-4}l<l/100\)
+after clamping. Requiring both estimated remaining lengths
+to be at most \(4/5\) of the estimated total accepts the stated
+edges and ensures both lengths are at most \(9l/10\).
+For all these two-terminal operations a constant multiple of \(J\)
+suffices by \eqref{eq:profile} with the component indicator;
+the scales are at most \(16H\). Equal ends require no measurement.
+Try logarithmically many draws per split. Search the left piece
+if it contains a qualifying edge, otherwise take the split edge
+if it qualifies, and otherwise search the right piece. Only one
+pair of endpoints is live. This takes logarithmically many splits.
+\end{proof}
+
+\subsection{A hierarchy with few children and a short description}
+
+Let \(N\) be the next power of two at least \(\log_2(2n)\).
+All estimates below are for sufficiently large \(n\).
+We first explain how to draw the short random seeds used twice
+in the proof.
+
+\heading{A list of hashes.}
+For inputs and outputs of \(r=O(\log n)\) bits use the binary
+map \(z\mapsto Tz+b\), with a Toeplitz matrix \(T\) (constant
+diagonals) and a translate \(b\), all \(3r-1\) seed bits uniform.
+Two distinct inputs have independent uniform images. Indeed,
+for their nonzero difference, its first nonzero bit gives a
+triangular system on \(r\) distinct diagonals, making the output
+difference uniform. The independent translate makes the first
+image uniform given the difference.
+
+Pad the seed to \(2u\) bits and regard it as \((x,y)\) modulo
+\(2^u\). Start uniformly and at each step stay put with probability
+one half, otherwise choosing uniformly among
+\[
+        (x\pm1,y),\quad (x,y\pm1),\quad
+        (x\pm y,y),\quad (x,y\pm x).
+\]
+These are the translations and the two shears and their inverses
+from the abstract of \cite{lee2013expanders}. The transition is
+symmetric with nonconstant eigenvalues in
+\([0,1-\delta]\) for an absolute \(\delta>0\), by the uniform
+Laplacian gap in \cite[Theorem~2.3]{lee2013expanders}: counting
+moves with multiplicity only increases the unnormalized energy,
+and laziness makes the spectrum nonnegative.
+Store the initial seed and four bits per step. Recover any position
+by replaying additions. Hashing and all tests on a polylogarithmic
+list can be done by scans, uncomputing each hash after use.
+
+For a bad set of seeds of density \(p\), the probability that
+all of \(j\) specified positions at spacing at least \(s_0\)
+are bad is at most
+\begin{equation}\label{eq:expander-hash}
+       p\left(p+(1-p)(1-\delta)^{s_0}\right)^{j-1}.
+\end{equation}
+Indeed a unit vector supported on the bad set has squared constant
+projection at most \(p\). This bounds the norm of the transition
+between successive specified positions compressed to the bad set.
+Multiply these bounds between the two restrictions of the uniform
+unit vector, each of norm \(\sqrt p\).
+
+\heading{Cut scales.}
+Find \(H_*=2h\) by \eqref{eq:scale} on \(s,t\) in \(G\); then
+\(d\le H_*\le8d\). Abort if \(H_*>8K\). Use
+\[
+  L=\left\lceil C\log(2n)/\log N\right\rceil
+\]
+edge hashes on sorted endpoint labels, from the preceding walk
+with stride \(s_0=O(\log N)\) chosen so \((1-\delta)^{s_0}\le N^{-6}\).
+Take \(C\) sufficiently large for the desired confidence.
+The total number of random bits is \(O(\log n)\).
+Let \(h_0\) be the next power of two at least \(16L H_*\).
+Set \(h_{i+1}=\max(1,h_i/N)\) until reaching one, and put
+\[
+                 H_i=N^6 h_i .
+\]
+At scale \(i\) a position hits an edge if its hash, read as a
+binary fraction, is below \(1/h_i\). Take \(r\) large enough for
+all thresholds to be exact. The \(H_i\) will bound diameters.
+
+At the root remove edges hit by any position at scale zero.
+Require \(s,t\) still connected, trying a fresh seed on failure.
+This can be tested at \(H_*\) in the thinned graph by
+\eqref{eq:signal}, with cost \(\soft(\sqrt{Wd})\) using the
+original component indicator. The path survives with probability
+at least \(1-Ld/h_0\ge15/16\). The root node is its component.
+At each node the path piece is the intersection of the original
+route with the component, a single interval, possibly one vertex.
+Only components meeting the route are visited.
+
+At level \(i\) with \(h_i>1\), examine the still active positions.
+Disable a position for the descent from this node if it would
+hit more than \(N^{16}\) edges of this path piece at scale \(i+1\).
+To test this, find successive first hits by \lemref{lem:component},
+stopping at the threshold plus one. Remove the union of the
+remaining active hits at scale \(i+1\), keeping all past deletions.
+The children are the resulting components in path order.
+The number of children is at most \(1+LN^{16}\).
+There is a single array recording the first disabling level of
+each position along the active branch. Restore positions disabled
+at a node when leaving it. The array takes \(O(L\log N)=O(\log n)\)
+bits and determines the edge filter at every ancestor by replay.
+The rule uses the far end of the current piece. Below we explain
+how to recover it each time it is needed.
+
+\begin{lemma}[Simultaneous diameter bounds]\label{lem:diam}
+With arbitrarily high inverse-polynomial confidence every visited
+level-\(i\) component has diameter at most \(H_i\), and fewer than
+half the positions are disabled on any branch.
+\end{lemma}
+\begin{proof}
+On any fixed path of \(H_i\) edges, one uniform position gives
+an expected \(N^6\) hits at level \(i\). Pairwise independence
+and Chebyshev bound a miss by \(N^{-6}\). By
+\eqref{eq:expander-hash} and a union bound over at most \(2^L\)
+subsets of positions, the probability of at least half missing
+is at most \(2^L(2N^{-6})^{\lceil L/2\rceil-1}\).
+Take a union bound over all levels and at most \(n^2\) tree paths.
+
+For each fixed vertex of the terminal path, use one two-sided
+window per nonfinal level: include \(H_i\) path steps in each
+direction, truncated at the ends.
+Call a position bad if in any such window it has more than
+\(N^{16}\) hits at the next scale. The mean per window is at
+most \(2N^7\). By Markov's inequality and a union bound over
+the levels the bad density is at most \(N^{-6}\) for large \(N\).
+Apply the same majority estimate for each vertex. Induct down
+the hierarchy, taking any vertex in the current piece. All
+ancestor pieces are in its respective windows by the diameter
+bounds already proved. Thus every position disabled so far,
+including on this descent, is bad for that vertex. A majority
+remains, so every path of \(H_{i+1}\) edges is cut. The initial
+diameter bound follows with all positions active. Conditioning
+on root survival increases the failure bound by at most \(16/15\).
+\end{proof}
+
+\subsection{When a direction is worth saving}
+
+Call the root a checkpoint. The \emph{exit} of a node is the
+edge from the last vertex of its piece to the next vertex toward
+\(t\), if any. Suppose the nearest strict checkpoint
+ancestor of a node \(D\) is \(V\). If the exit edge of \(D\)
+on the way to \(t\) lies in \(V\), let \(F\) be the part of \(V\)
+beyond it, namely the component of its far endpoint after cutting
+that edge in \(V\). Otherwise put \(F=\varnothing\). A vertex in
+\(F\) gives the correct direction from \emph{any} vertex of \(D\):
+the path to it first leaves \(D\) by this exit edge.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small,>=Stealth]
+  \draw[rounded corners=6pt] (-.45,-.66) rectangle (11.52,1.66);
+  \node[anchor=north west] at (-.38,1.65) {checkpoint \(V\)};
+  \filldraw[fill=black!8,rounded corners=4pt] (1.42,-.45) rectangle (4.72,.97);
+  \filldraw[fill=black!17,rounded corners=4pt] (5.96,-.45) rectangle (11.22,1.44);
+  \node at (2.05,.64) {\(D\)};
+  \node at (10.67,1.03) {\(F\)};
+  \draw[thick,->] (0,0)--(10.98,0);
+  \draw[thick] (2.54,0)--(3.14,.6) (7.02,0)--(7.85,.89)--(8.7,.89);
+  \foreach \x in {.45,1.8,2.54,3.54,4.35,6.32,7.02,8.48,9.61,10.48}
+    \fill (\x,0) circle (1.7pt);
+  \draw[very thick,->] (4.35,0)--node[above=1pt]{exit}(6.32,0);
+  \fill (3.14,.6) circle (1.7pt);
+  \fill (7.85,.89) circle (1.7pt);
+  \draw[fill=white,thick] (8.7,.89) circle (3.1pt);
+  \node[right=2pt] at (8.7,.89) {tag};
+\end{tikzpicture}
+\caption{A direction can name a vertex off the path. From any
+current path vertex in \(D\), following the route to the tag
+reveals the correct exit of \(D\). We stop at the exit; the
+branch leading to the tag is never printed.}
+\label{fig:tag}
+\end{figure}
+
+\begin{lemma}[Direction code]\label{lem:tag}
+With a second \(O(\log n)\)-bit seed, independent of the cuts,
+we can designate some nodes \(D\) as checkpoints. Each new
+checkpoint has a code of length at most
+\[
+            2\log_2(m(V)/m(D))+O(\log N)
+\]
+which recovers a vertex of \(F\) from any current vertex of \(D\).
+Every node left uncoded satisfies
+\begin{equation}\label{eq:skip}
+                       m(F)<m(D)^2/m(V).
+\end{equation}
+Encoding, given the exit or its absence, and decoding take
+\(\soft(\sqrt{H_i m(V)})\) time for \(V\) at level \(i\).
+The guarantees hold with arbitrarily high inverse-polynomial
+confidence, simultaneously throughout the hierarchy.
+\end{lemma}
+\begin{proof}
+Use \(O(\log n)\) positions at unit stride in a fresh walk
+on the hash seeds. At one position give vertex \(v\) score
+\(Y_v/c_v\), with \(Y_v\) its uniform binary fraction, now with
+\(2^r\ge n^{10}\). Use \lemref{lem:component} to estimate the
+volumes of \(V,D\). Let \(w\) be the largest power of two at most
+\(1/(64U_V)\). We want a bucket \([kw,(k+1)w)\) containing exactly
+one vertex of \(V\), and that vertex in \(F\).
+
+For nonempty \(F\) take the largest power of two
+\(t_0\le 1/(8m(F))\) for analysis only. The expected number
+of scores in \(F\) below \(t_0\) is \(t_0m(F)>1/16\).
+Conditional on any particular such score, by pairwise independence
+the probability of another qualifying vertex of \(F\) is at most
+\(1/8\), and the probability of any other vertex of \(V\) in
+its bucket is at most \(wm(V)\le1/64\). These estimates use the
+dyadic thresholds and power-of-two capacities; all relevant grid
+points are exact for sufficiently large \(n\). The events specifying
+a unique qualifying vertex are disjoint. Thus with constant
+probability the minimum in \(F\) has an isolated bucket in \(V\)
+with
+\[
+                   k< t_0/w \le 16 U_V/m(F).
+\]
+This holds for each possible dyadic width. Equation~\eqref{eq:expander-hash}
+gives a good position with high confidence. Conditional on the cuts
+the hierarchy is fixed, independently of this seed: the disabling
+rule uses the true path pieces. There are at most \(n\) nodes
+per level and \(O(\log n)\) possible widths. A union bound over
+at most \(O(n^2\log^3 n)\) node pairs and widths suffices, even
+if estimates or checkpoint choices depend on the seed.
+
+If \(F\ne\varnothing\), try every position. Find its minimum in
+\(F\) by binary search on score thresholds from the far endpoint
+with the exit edge removed. Check uniqueness in the bucket in
+\(V\) by excluding the vertex found. Keep an isolated bucket if
+\[
+                     k\le16 C_*^2(U_V/U_D)^2 .
+\]
+The preceding bound ensures success if \(m(F)\ge m(D)^2/m(V)\).
+Otherwise we may or may not succeed. Save a code only on success.
+It consists of \(k\) in binary, its bit length, the width exponent
+and the position index. The last three fields are integers of
+size \(O(\log n)=O(N)\), hence use \(O(\log N)\) bits each.
+The displayed acceptance threshold gives the claimed length.
+Decode by finding the unique bucket member in \(V\), starting
+from the current vertex. All searches are component queries in
+\(V\) or smaller trees, so the time bound follows.
+\end{proof}
+
+\subsection{The traversal and the cost of recovering directions}
+
+Keep the current vertex in one global register. On entry it is
+the first vertex of the piece, and on return it must be the last.
+To enter a nonroot node
+\(D\), take the nearest strict checkpoint ancestor \(V\). If
+\(V\) is the root, use \(t\) as destination in the root. Otherwise
+decode \(V\)'s direction in its own preceding checkpoint \(U\).
+From the current vertex the path toward that destination leaves
+\(V\) by its correct exit, and therefore leaves \(D\) correctly
+as well. Search this path in \(U\) for the first edge excluded
+by \(D\)'s filter, using \lemref{lem:component}. In the root case
+search in the root itself. The near endpoint is the last vertex
+of the piece in \(D\); if there is no exit, the piece ends at
+\(t\). Try to encode \(D\) by \lemref{lem:tag} exactly when
+there is an exit retained by \(V\)'s filter. Otherwise \(F\) is
+empty and \(D\) stays uncoded. The root needs no
+such operations. It has known far endpoint \(t\).
+
+Obtain the disabling decisions and count the children by finding
+the new cuts successively. Save just the number still to finish,
+the checkpoint flag and any direction code. Drop the working
+labels before entering the first child. At \(h_i=1\) every edge
+is hit by every active position, and \lemref{lem:diam} leaves at
+least one active. Such a leaf is a singleton and returns immediately.
+When a child returns,
+the current vertex is its last vertex. If another child remains,
+recover the far endpoint of the parent piece by the same procedure
+as on entry, using its strict ancestors. Find the first new cut
+on the remaining path. It starts at the current vertex. Cross
+it, writing its far endpoint, and enter the next child. Return
+from the parent when all children are done. Starting by writing
+\(s\), this prints each edge's far endpoint exactly once.
+The output stream is never consulted.
+
+All counters in suspended frames and code metadata use \(O(\log N)\)
+bits per level. There are \(O(\log n/\log N)\) levels. On a chain
+of checkpoints the logarithms of successive volume ratios telescope
+to at most \(\log_2 W\), costing at most \(2\log_2 W\) bits
+besides the per-level overhead. Thus the entire stack takes \(O(\log n)\)
+bits, including the disabling array. No register holding a vertex
+label is required in a suspended frame.
+
+\begin{lemma}[Cost per checkpoint]\label{lem:recovery}
+On the good events of the preceding lemmas, in a traversal even
+if stopped early, the total time is at most
+\[
+       \soft\left(\sum_{\text{entered nodes }D}
+                              \sqrt{H_{i(D)}m(D)}\right),
+\]
+where \(i(D)\) denotes the level of \(D\).
+\end{lemma}
+\begin{proof}
+Fix a checkpoint \(V\). At a given deeper level, list in path
+order the uncoded nodes \(D_1,\ldots,D_j\) whose nearest checkpoint
+ancestor is \(V\). Each later component is contained in the
+forward part of every earlier one within \(V\): it is connected,
+contains a later path vertex and misses the earlier component.
+Thus by \eqref{eq:skip}, writing \(a_i=m(D_i)/m(V)\), we have
+\[
+                  a_2\le 1/2,\qquad a_{i+1}<a_i^2 .
+\]
+For the first bound use disjointness and \(a_2<a_1\).
+Since \(a_i\ge1/W\), there are \(O(1+\log\log(2W))\) such nodes
+at each level. Hence only polylogarithmically many in total.
+Adding the next checkpoints still gives only polylogarithmically
+many nodes: each is a child of \(V\) or of one of these uncoded
+nodes, and fanout is polylogarithmic.
+
+Local work at a node uses only polylogarithmically many component
+queries including all resumptions. Their cost is bounded at the
+node, its nearest strict checkpoint or that checkpoint's predecessor.
+In particular a predecessor \(U\) has only polylogarithmically
+many next checkpoints \(V\), each with only polylogarithmically
+many nodes \(D\) having \(V\) as nearest strict checkpoint.
+Thus even the queries charged two checkpoints back multiply the
+cost by only a polylogarithm. This includes the work of entering
+a node before its own code is chosen.
+\end{proof}
+
+\begin{proof}[Completion of \thmref{thm:forest}]
+Rehearse the traversal without writing. As each node is entered
+add \(H_i\) to a counter, rejecting the seed before processing
+the node if the total would exceed \(N^{12}H_*\). With this
+test, even a rejected traversal costs \(\soft(\sqrt{Wd})\)
+on the good events: use \lemref{lem:recovery} and Cauchy-Schwarz,
+since the volumes of disjoint components sum to at most \(W\)
+at each level.
+
+To see why a seed is accepted with constant probability, count
+the hits of \emph{all} positions at scale \(i\) on the original
+terminal path, with multiplicity, say \(Z_i\). Every earlier cut
+remains a hit of some position at this scale whether or not that
+position was subsequently disabled. Thus there are at most
+\(1+Z_i\) nodes at this level. Before any conditioning,
+\[
+    \E\sum_i H_i(1+Z_i)
+         \le N^6\sum_i(h_i+Ld)=o(N^{12}H_*).
+\]
+Use Markov's inequality, root survival and the high-confidence
+events above. Try \(O(\log n)\) fresh seeds. On acceptance repeat
+the traversal with the same seeds and actual writes. The hierarchy
+and hence the counter value repeat, even if different admissible
+codes are chosen. Impose the same counter test during printing.
+
+The two lists of hashes, clocks, filters, working registers and
+stack use \(O(\log n)\) total bits and qubits. Enforce those limits,
+including the fanout and depth bounds, on all outcomes. Abort on
+invalid data or exhausted limits. Cap component clocks by a
+sufficiently large constant times \(\sqrt{H_i M}\) for the
+component being queried. Use a single global deadline
+\(\soft(\sqrt{MK})\),
+with no clock or time budget in suspended frames, and the conditional
+error accounting of \secref{sec:local}. The deadline is imposed
+even if a diameter bound fails. On the good events the proved time
+bound fits this deadline since \(d\le K\) and \(W\le M\).
+The random-seed properties
+were simultaneous, and the fresh measurement errors can be summed
+up to the first error. This gives the stated joint guarantee.
+\end{proof}

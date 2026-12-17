@@ -1,0 +1,77 @@
+import PathPrinting.ArborGateDoor
+open PathPrinting PathPrinting.Physical PathPrinting.Physical.LocalBit
+
+def word (w k : Nat) : Word w := fun i => k.testBit i.val
+
+def valid (x : Nat) : Bool :=
+  x < 2
+
+def expected (x y : Nat) : Option (Sym2 (Fin 1)) :=
+  if x != y && valid x && valid y then some s((0 : Fin 1), (0 : Fin 1))
+  else none
+
+def actual (x y : Nat) : Option (Sym2 (Fin 1)) :=
+  readPair (n := 1) (u := 0) (by decide) 0 (.live 0 (fun _ => none)) (word 1 x) (word 1 y)
+
+-- A separate two-bit panel for each kind of malformed field.
+def vertexValid (x : Nat) : Bool := x % 2 == 0
+def slotValid (x : Nat) : Bool := x.testBit 0 || x / 2 == 0
+def expected1 (valid : Nat → Bool) (x y : Nat) : Option (Sym2 (Fin 1)) :=
+  if x != y && valid x && valid y then some s((0 : Fin 1), (0 : Fin 1)) else none
+def vertexPair (x y : Nat) : Option (Sym2 (Fin 1)) :=
+  readPair (n := 1) (u := 1) (by decide) 0 (.live 0 (fun _ => none)) (word 2 x) (word 2 y)
+def slotPair (x y : Nat) : Option (Sym2 (Fin 1)) :=
+  readPair (n := 1) (u := 0) (by decide) 0 (.live 1 (fun _ => none)) (word 2 x) (word 2 y)
+
+-- Low two bits are the vertex, then the auxiliary tag and two slot bits.
+-- An auxiliary word may use either slot half, a regular word only the low half.
+def decode (x : Nat) : Option (Fin 3) :=
+  if h : x % 4 < 3 then
+    if x.testBit 2 || x / 8 < 2 then some ⟨x%4,h⟩ else none
+  else none
+
+def expected3 (x y : Nat) : Option (Sym2 (Fin 3)) := do
+  if x = y then none else
+    let a ← decode x
+    let b ← decode y
+    return s(a,b)
+
+def blank (b k s c : Nat) (hc : c < 2^b) : Bool :=
+  blankCheck (b := b) (k := k) (word k s, ⟨c, hc⟩)
+
+#eval show IO Unit from do
+  for x in [:2] do
+    for y in [:2] do
+      unless decide (actual x y = expected x y) do
+        throw (IO.userError s!"FAILED pair {x} {y}")
+  for x in [:4] do
+    for y in [:4] do
+      unless decide (vertexPair x y = expected1 vertexValid x y) do
+        throw (IO.userError s!"FAILED vertex pair {x} {y}")
+      unless decide (slotPair x y = expected1 slotValid x y) do
+        throw (IO.userError s!"FAILED slot pair {x} {y}")
+  for x in [:32] do
+    for y in [:32] do
+      let a := readPair (n := 3) (u := 2) (by decide) 1
+        (.live 1 (fun _ => none)) (word 5 x) (word 5 y)
+      unless decide (a = expected3 x y) do
+        throw (IO.userError s!"FAILED live {x} {y}")
+      unless (readPair (n := 3) (u := 2) (by decide) 1
+          (Panel.idle : Panel 3 2 1 5) (word 5 x) (word 5 y)).isNone do
+        throw (IO.userError s!"FAILED idle {x} {y}")
+  unless (readPair (n := 1) (u := 0) (by decide) 0
+      (Panel.idle : Panel 1 0 0 0) (word 0 0) (word 0 0)).isNone do
+    throw (IO.userError "FAILED zero-width idle")
+  for s in [:4] do
+    for c in List.finRange 4 do
+      unless blank 2 2 s c.val c.isLt == (s == 0 && c.val == 0) do
+        throw (IO.userError s!"FAILED blank {s} {c.val}")
+  for s in [:4] do
+    unless blank 0 2 s 0 (by decide) == (s == 0) do
+      throw (IO.userError s!"FAILED zero clock {s}")
+  for c in List.finRange 4 do
+    unless blank 2 0 0 c.val c.isLt == (c.val == 0) do
+      throw (IO.userError s!"FAILED zero slots {c.val}")
+  unless blank 0 0 0 0 (by decide) do
+    throw (IO.userError "FAILED both zero")
+  IO.println "Passed 1060 live pairs (4 panels), 1024 idle pairs, 1 zero-width idle, 25 blank cases."

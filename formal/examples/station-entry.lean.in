@@ -1,0 +1,24 @@
+import PathPrinting.ArborGateReady
+
+open PathPrinting PathPrinting.Forest PathPrinting.Forest.Arbor PathPrinting.Dialogue
+
+abbrev N : Nat := 2^22
+theorem ha : 0+22 ≤ digits N := by
+  simp only [N, digits, population, Fintype.card_fin]
+  norm_num [Nat.clog]
+
+-- A genuine entry and transition. Probe the balance through the saved
+-- word, without enumerating the word or asking for the next answer.
+def probe {n a : ℕ} (s t : Fin n) (ha : a+22 ≤ digits n) : IO Unit := do
+  let m : Balance (Fin n) := ⟨0,Nat.pow_pos (by decide)⟩
+  let z := wordEnter s t ha 3 none m
+  let j : Fin (wordSpan n a) := ⟨streamSpan n a + 1,by
+    simp only [wordSpan]
+    have : 0 < 400*digits n := by omega
+    omega⟩
+  if z j then throw (IO.userError "zero balance bit changed")
+  match wordStep s t ha 3 z with
+  | .halt _ => throw (IO.userError "unexpected halt")
+  | .ask _ _ => IO.println "First instruction: ask (D=3, zero balance)."
+
+#eval probe (0 : Fin N) 1 ha

@@ -1,0 +1,237 @@
+\section{A small set in the middle of every shortest route}\label{sec:balls}
+
+We start with \thmref{thm:balls}. This is the simplest application
+of local measurements. Think of a long ladder: no single rung
+or rail edge is essential, but every route must cross each column.
+If we could locate a middle column, we could compute distances
+to both of its vertices before deciding how to cross it.
+The same idea works with a small ball. Even when some long
+routes avoid the ball, we can certify that all sufficiently short
+ones meet it.
+
+\subsection{Two boundary sets}
+
+Write the hidden shortest path as \(p_0,\ldots,p_d\). For this
+section put \(r_0=2b+1,\ T=2r_0\). A subproblem consists of two
+nonempty sets \(X,Y\), each of size at most \(A\). For the analysis
+they have indices \(i<j\) such that
+\[
+         X\subseteq B_T(p_i),\qquad Y\subseteq B_T(p_j).
+\]
+Initially \(X=\{s\}\), \(Y=\{t\}\). Neither the indices nor
+\(\ell=j-i\) are known. We want the entire table of original
+graph distances from \(X\) to \(Y\).
+
+\begin{lemma}[Middle set]\label{lem:middle}
+With arbitrarily high inverse-polynomial confidence one can
+either compute this table and shortest routes by local searches,
+or find a set \(Z\) of size at most \(A\) meeting every shortest
+route between any member of \(X\) and any member of \(Y\).
+In the latter case \(Z\subseteq B_T(p_k)\) for some
+\(i<k<j\) with \(\min(k-i,j-k)\ge\lambda\ell/2\), where
+\(\lambda^{-1}\) is polynomial in \(A\). The work at this
+node costs \(\soft(\sqrt{\ell m_I})\) for simultaneous profile
+masses on \(I=P[p_i,p_j]\).
+\end{lemma}
+
+Here is how the lemma avoids a branching cost. Compute just
+two tables, for \(X,Z\) and \(Z,Y\). For any \(x'\in X,y'\in Y\),
+the answer is
+\begin{equation}\label{eq:tables}
+  \dist_G(x',y')=\min_{v\in Z}
+          \{\dist_G(x',v)+\dist_G(v,y')\}.
+\end{equation}
+Every sum is at least the true distance, and a shortest route
+meeting \(Z\) gives equality. Making a separate recursive call
+for every pair of vertices could instead cost a new factor at
+every level.
+
+\subsection{Why sampling finds a useful ball}
+
+Take representatives \(x\in X,\ y\in Y\). Put
+\[
+ g=2b+3,\qquad \ell_0=\lceil100(g+T)/\alpha\rceil,\qquad
+ \nu=1-\sqrt{(1+\alpha/4)/(1+\alpha/2)}.
+\]
+Take \(\gamma\) to be the largest inverse power of two at most
+\(\min\{\nu^2/(8gA^2),1/(A\ell_0)\}\), and
+\(\lambda=\gamma^2/2^{12}\). These reciprocals are polynomial
+in \(A\). One may use a fixed dyadic lower bound on \(\alpha\)
+within a factor two for the algorithm. Even with this rounding,
+since \(g+T\le11b\) and \(T\le6b\), the largest search radius
+about a path vertex is at most
+\(4\ell_0+7T\le 8800b/\alpha+4+42b\le10000b/\alpha\)
+in terms of the original promise.
+
+\begin{lemma}[Energy near the middle]\label{lem:middle-energy}
+For \(\ell\ge\ell_0\) the electrical unit flow between \(x,y\)
+has at least \(\gamma\ell\) energy on edges incident to the
+balls \(B_b(p_k)\) with \(i+\ell/3\le k\le j-\ell/3\).
+In particular \(R(x,y)\ge\gamma\ell\). On the path itself
+\(R(p_i,p_j)\ge\gamma\ell\) holds for every length.
+\end{lemma}
+\begin{proof}
+Write \(C_k=B_b(p_k)\). Since \(P\) is shortest and
+\(\ell/3>T+b\), \(C_k\)
+misses its prefix up through \(p_i\), its suffix from \(p_j\)
+and paths of length at most \(T\) connecting \(p_i,p_j\) to
+\(x,y\), respectively. Apply the resistance triangle inequality
+in \(G-C_k\) using these paths. By \eqref{eq:ball-promise},
+\begin{equation}\label{eq:local-ball}
+          R_{G-C_k}(x,y)\ge\ell+\alpha d-2T
+                             \ge(1+\alpha/2)\ell .
+\end{equation}
+In \(G\), \(R(x,y)\le\ell+2T\le(1+\alpha/4)\ell\).
+
+Decompose the flow into paths oriented with the current. If
+weight \(q_k>0\) avoids \(C_k\), that subflow has energy at
+least \(q_k^2 R_{G-C_k}(x,y)\). In the current orientation
+its edge values satisfy \(0\le F'_e\le F_e\), so its energy
+is at most \(R(x,y)\). Thus \(1-q_k\ge\nu\),
+also when \(q_k=0\). The sum of absolute currents on the
+edges incident to \(C_k\) is at least \(\nu\). Both endpoints
+of each such edge lie in \(B_{b+1}(p_k)\), so there are at
+most \(A^2\) of them. Their total squared current is at least
+\(\nu^2/A^2\).
+
+Choose middle indices spaced \(g\) apart. There are at least
+\(\ell/(8g)\) such indices and their incident edge sets are
+disjoint by the distances along \(P\). This proves the energy
+bound. For \(\ell<\ell_0\) a unit leaving \(p_i\) alone costs
+at least \(1/A\), since the volume promise gives \(\deg(p_i)\le A-1\).
+\end{proof}
+
+\subsection{Selecting and verifying the set}
+
+\begin{proof}[Proof of \lemref{lem:middle}]
+We describe how to enumerate small neighborhoods below. First
+search to radius \(4\ell_0+2T\) from \(x\). This stays in
+\(B_{4\ell_0+3T}(p_i)\) regardless of \(\ell\). If it finds \(y\),
+then every required pair has distance at most \(4\ell_0+6T\).
+Use breadth-first searches to that radius from members of \(X\)
+for the table and routes. All explored vertices lie in
+\(B_{4\ell_0+7T}(p_i)\), within the volume promise even after
+the allowed rounding of \(\alpha\). Otherwise \(\ell>4\ell_0\).
+Use \eqref{eq:scale} in \(G\) on \(x,y\) and set \(H=4h/\gamma\).
+By \lemref{lem:middle-energy},
+\[
+                       \ell\le H\le32\ell/\gamma .
+\]
+Calibrate once on \(x,y\) at \(16H\). Reuse this clock \(J\)
+with reading and sampling error \(\eps\) smaller than
+\(\min(\lambda/8,\alpha\gamma/10^4,\gamma^2/10^4)\), taking
+\(\eps^{-1}\) polynomial in \(A\).
+
+Sample edges at scale \(H\) for \(x,y\). For a non-null sample
+choose either endpoint \(z\). Try to enumerate \(B_{4T}(z)\)
+and discard this candidate on overflow, or if it contains \(x\)
+or \(y\). Also require the estimated signals at \(H\) for \(x,z\)
+and \(y,z\) to be at most \(1/(1+2\lambda)\). This ensures
+\begin{equation}\label{eq:ball-balance}
+             \dist_G(x,z),\dist_G(y,z)>\max(4T,\lambda H).
+\end{equation}
+Indeed a point within distance \(\lambda H\) of either end
+is in the calibrated \(16H\) ball about \(x\), and its signal
+for that end is at least \(1/(1+\lambda)\). Farther away we
+need no accuracy guarantee on these two signals.
+
+For retained \(z\) put \(Z=B_{r_0}(z)\) and estimate its score
+\[
+                         \frac{H}{H+R_{G-Z}(x,y)}.
+\]
+Keep the lowest estimated score over the trials; abort if none
+is retained. Only the original endpoints are used for scoring.
+
+By \lemref{lem:middle-energy} the probability of drawing an edge
+incident to a middle \(C_k\) is at least
+\[
+                    \frac{\gamma\ell H}{(H+\ell+2T)^2}-\eps
+                        \ge \gamma^2/512 .
+\]
+Either endpoint lies within \(b+1\) of \(p_k\). It passes
+the distance check since its two distances are at least
+\(\ell/3-T-b-1>4T\). Apply \lemref{lem:middle-energy} on the
+two shorter intervals with \(z\) representing index \(k\):
+both resistances are at least \(\gamma\ell/3>4\lambda H\).
+Thus it passes the signal checks as well. Its set \(Z\) contains
+\(C_k\). Such candidates do not overflow as shown below.
+
+Take \(O(\gamma^{-2}\log n)\) trials. With high confidence
+there is a retained candidate satisfying \eqref{eq:local-ball}
+with \(Z\) in place of \(C_k\). The score gap at resistances
+\((1+\alpha/2)\ell\) and \((1+\alpha/4)\ell\) is at least
+\(\alpha\ell/(36H)\ge\alpha\gamma/1152\).
+The chosen set must therefore satisfy
+\begin{equation}\label{eq:short-block}
+            R_{G-Z}(x,y)>(1+\alpha/4)\ell>\ell+6T .
+\end{equation}
+
+Join \(x\) to \(p_i\), follow \(P\) to \(p_j\), then join
+to \(y\). This walk has length at most \(\ell+2T\), so it
+meets \(Z\) by \eqref{eq:short-block}. Neither connector meets
+\(Z\) by \eqref{eq:ball-balance}. Hence \(p_k\in Z\) for some
+interior \(k\). Every element of \(Z\) lies within \(2r_0=T\)
+of \(p_k\), and both index gaps are at least
+\(\max(4T,\lambda H)-T-r_0\ge\lambda\ell/2\). Finally, if
+a shortest path between \(x'\in X,y'\in Y\) avoided \(Z\),
+connect \(x,y\) to \(x',y'\) via their respective \(p_i,p_j\).
+These connectors of length at most \(2T\) each still miss \(Z\).
+We would obtain an avoiding walk of length at most \(\ell+6T\),
+contradicting \eqref{eq:short-block}.
+
+\heading{Exploration cost.}
+Cap each breadth-first search at \(A\) vertices and do not
+expand vertices on its final distance layer. To list the
+neighbors of \(v\), search its \(c_v\) slots for a valid slot
+whose neighbor is not yet listed, verifying every find. Each
+such search costs \(\soft(\sqrt{c_v})\) even with holes.
+Indeed try a direct sample and a uniform number of Grover
+iterations below a power of two at least \(2\sqrt{c_v}\) and
+less than \(4\sqrt{c_v}\). For a marked fraction in
+\([1/c_v,1/2]\) the latter succeeds with probability at least
+\(1/4\) by \cite[Lemma~2]{boyer1996tight}; a larger fraction
+is covered by the direct sample. Repeat logarithmically before
+declaring absence. Abort the search on exceeding \(A\) neighbors
+or \(A\) discovered vertices. The coherent predicate can scan
+the stored classical list.
+
+When exploring a candidate ball, check the capacity before any
+slot search and discard the candidate if \(c_v>J^2\). For a good draw all
+the needed vertices lie within \(4T+b+1\) of \(p_k\) and within
+\(16H\) of \(x\). The volume promise and \eqref{eq:budget}
+therefore prevent either overflow. Even a bad draw costs only
+\(\soft(J)\). The preliminary and base searches use no clock cap
+on capacities, but only visit vertices within \(4\ell_0+7T\)
+of \(p_i\).
+
+Now apply \lemref{lem:profiles} to the fixed path \(P\) with
+\(U\) large enough for these radii, representative distances
+and scales, and with \(\sigma\) sufficiently small. Both \(U\)
+and \(1/\sigma\) are polylogarithmic. Its mass \(m_I\) bounds
+each capacity in the preliminary and base searches. The profile
+also pays for the shared clock, giving the stated node cost.
+\end{proof}
+
+\begin{proof}[Completion of \thmref{thm:balls}]
+To print an individual pair, compute its table with singleton
+boundaries, retaining the minimizing vertex in \eqref{eq:tables}
+at the top split only. Discard the tables and print the two
+resulting pairs using fresh searches. The chosen \(v\) need
+not lie on \(P\): \(v\in B_T(p_k)\) gives the two singleton
+problems indices \(i,k\) and \(k,j\). In a base case print a
+local shortest route. Write \(s\) once and omit the first
+vertex of each part. Distances telescope to \(d\), so the output
+is simple and shortest. No interior choice has to be replayed.
+
+Both print and table recursions reduce the assigned interval
+length by a factor at most \(1-\lambda/2\), so each has
+\(O(\lambda^{-1}\log n)\) levels. At a fixed print depth the
+assigned intervals are disjoint. At a fixed depth of all tables
+started at that print depth the intervals are again disjoint.
+The accounting rule of \secref{sec:local} applies at each pair
+of depths. Only one table stack is active in addition to the
+print stack. Each frame stores polynomially many words in \(A\),
+and all probes use logarithmic quantum scratch. Use the depth and
+time caps and sum the conditional failure bounds, including
+incorrect declarations of absence, as in \secref{sec:local}.
+\end{proof}

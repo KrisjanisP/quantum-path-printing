@@ -1,0 +1,55 @@
+import PathPrinting.TriadPrefix
+open PathPrinting.Blocks.Triad
+open PathPrinting PathPrinting.Blocks.Thin PathPrinting.SeedWalk
+
+/- Run with lake env lean --stdin < examples/order.lean.in.
+   Store the two banks between Switch instructions. This avoids
+   re-evaluating old sums when simulating gates on functions. -/
+abbrev PF := Row 0 × Row 0 × Line 3 × Hash.Bits 1 × Line 1 × B × BitVec 1 × Ladder.Bank 1 × Hear 1
+abbrev PB := Hear 1 × PF × PF × Hear 2 × Bool
+
+def packFront : Front 0 1 1 → PF
+ | (((x,y,w,s,l,t),c,b),u) => (store x,store y,w,s,l,t,c,b,u)
+def unpackFront : PF → Front 0 1 1
+ | (x,y,w,s,l,t,c,b,u) => (((fetch x,fetch y,w,s,l,t),c,b),u)
+
+def packBoard : Board 0 1 1 → PB
+ | (b,(x,y,z),t) => (b,packFront x,packFront y,z,t)
+def unpackBoard : PB → Board 0 1 1
+ | (b,x,y,z,t) => (b,(unpackFront x,unpackFront y,z),t)
+
+def seed (b : Bool) : Fin 1 → Fin (digits 2 1 4 (32*1)) → Bool :=
+ fun _ i => i.val == 0 || (b && i.val == 2)
+def net (b : Bool) (q : Nat) : Net 0 1 1 := cutList 0 2 1 4 1 (by decide) 1 (seed b) q
+
+def runTest (b rev t : Bool) (q : Nat) : PB :=
+ let v : Names 1 := if rev then (0,1) else (1,0)
+ (net b q).foldl (fun s g => packBoard (g.act v (unpackBoard s))) (packBoard (ready t))
+
+def frontClear (f : PF) : Bool :=
+ let (x,y,w,s,l,t,c,bank,u) := f
+ (List.finRange _).all (fun i => x[i.val] == 0 && y[i.val] == 0) &&
+ (List.finRange _).all (fun i => w i == 0) &&
+ (List.finRange _).all (fun i => s i == 0) &&
+ (List.finRange _).all (fun i => l i == 0) && t == 0 && c == 0 &&
+ (List.finRange _).all (fun i => !bank i) &&
+ (List.finRange _).all (fun i => !u.1 i) && !u.2
+
+def outcome (b rev t : Bool) (q : Nat) : Bool × Bool :=
+ let (hear,x,y,z,out) := runTest b rev t q
+ (out, (List.finRange _).all (fun i => !hear.1 i) && !hear.2 && frontClear x && frontClear y &&
+  (List.finRange _).all (fun i => !z.1 i) && !z.2)
+
+/- Edge {0,1} has suffix 1 and exponent 2. With first word one,
+   y=0 restores it immediately (key 1); y=1 leaves it at the
+   sentinel (key 5). Check one below, equal, and one above. -/
+#eval show IO Unit from do
+  for b in [false,true] do
+    let key := if b then 5 else 1
+    for rev in [false,true] do
+      for t in [false,true] do
+        for q in [key-1,key,key+1] do
+          let ans := outcome b rev t q
+          unless ans == ((t ^^ decide (key < q)),true) do
+            throw <| IO.userError s!"key={key} cutoff={q} reversed={rev} target={t}: {ans}"
+  IO.println "24 cases passed: strict prefix, both orientations and targets, scratch reset."

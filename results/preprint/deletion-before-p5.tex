@@ -1,0 +1,211 @@
+\section{When many edges are expensive to bypass}\label{sec:many}
+
+We prove \thmref{thm:electrical}(B). Here a gap is available, but
+there is no guarantee for a particular edge, even if it is in the
+middle of the path. We first show that the promised count suffices
+both for sampling a useful edge and for paying the cost of the
+measurements. We then keep a fraction of the best samples, so that
+the algorithm can choose a balanced split without knowing the
+interval length.
+
+\subsection{From a count to a resistance bound}
+
+On an interval \(I=P[x,y]\) of \(\ell\) edges write \(r=R(x,y)\).
+Call an edge \emph{marked} if \(R_{G-e}(x,y)>(1+\alpha)\ell\).
+A marked edge must belong to \(I\). Let \(m\) be the number of
+marks and \(F\) the \(x,y\) electrical unit flow in \(G\).
+
+\begin{lemma}[Counting expensive deletions]\label{lem:count}
+Suppose \(m\ge\beta r\) on every nonempty interval, with
+\(\beta\in(0,1]\) and \(\alpha\in[0,1]\). Then \(P\) is uniquely
+shortest, and on every such interval
+\begin{equation}\label{eq:count}
+    \sum_{e\ {\rm marked}}\frac{F_e^2}{r}\ge\frac{\beta}{4},
+    \qquad
+    \frac{\ell}{r}\le 1+\frac{32(1+\beta)}{\beta}.
+\end{equation}
+If \(\alpha>0\), the second bound can also be taken to be
+\(1+2(1+\beta)/(\alpha\beta)\).
+\end{lemma}
+
+Conversely, electrical mass at least \(\beta\) on the marked
+edges implies \(m\ge\beta r\), since \(\abs{F_e}\le1\).
+Thus for fixed positive \(\alpha,\beta\), the count, the mass
+hypothesis and the two hypotheses together in
+\cite[Lemma~10]{wesoowski2024advances} are equivalent up to
+changing constants. The structural assertion also holds at
+\(\alpha=0\). The selection algorithm below uses \(\alpha>0\).
+
+\begin{proof}
+Any distinct simple route no longer than \(P\) would contain a
+detour between two vertices of \(P\), internally disjoint from
+\(P\), no longer than their separation along \(P\). Indeed, split
+the route at all its visits to \(P\). The absolute changes of
+path index sum to at least \(|P|\), and parts that simply traverse
+path edges contribute exactly their length. On the interval spanned
+by the detour there could be no mark. This proves uniqueness.
+As shown in the proof of \lemref{lem:deficit}, a marked edge
+individually carries forward current greater than \(1/2\), giving
+the mass bound.
+
+Choose an interval maximizing \(s_0=\ell/r\). The proof of the
+second bound compares this interval with the gaps between its
+marks. We may suppose \(s_0\ge2\). Eliminate all vertices of its
+component outside the interval by minimizing energy at prescribed
+path values. Eliminating a vertex with incident conductances \(a_i\)
+adds a link of conductance \(a_i a_j/\sum_k a_k\) between each pair
+of neighbors \(i,j\), as is seen by minimizing over its one
+potential. The resulting graph is the original unit path plus
+extra links of nonnegative conductance. This reduction preserves
+resistances between path vertices and commutes with deletion of
+an original path edge.
+
+\heading{How much can cross a marked cut?}
+For a mark \(e\), let \(c_e\) be the sum of conductances of extra
+links crossing the cut between its two sides along \(I\). We show
+\[
+        c_e\le b/\ell,\qquad
+        b=16\quad\text{or, for \(\alpha>0\), }b=1/\alpha.
+\]
+If \(c_e=0\) there is nothing to show. Otherwise, after deletion
+send a unit across these links in proportion to their conductances,
+using the path to reach and leave the links. A link of conductance
+\(c\) carrying current \(i\) costs \(i^2/c\) in energy. Each
+surviving path edge carries at most one unit. Thus
+\(R'=R_{G-e}(x,y)\le\ell-1+1/c_e\), proving the claim for
+\(b=1/\alpha\).
+
+For the bound independent of \(\alpha\), use the deleted graph's
+unit voltage, one at \(x\) and zero at \(y\). Let \(D\) denote
+its signed drop across the missing edge, oriented along the path.
+Summing the voltage gradient against the original flow, as in
+\lemref{lem:deficit}, gives \(F_e D=1-r/R'\). Hence \(D\ge1/2\).
+The total variation along the remaining path edges is at most
+\(\sqrt{(\ell-1)/R'}<1\). Their signed drops sum to \(1-D\),
+so the sum of their backward rises is less than \(D/2\).
+Every extra link crossing that cut therefore has voltage drop
+at least \(D/2\ge1/4\). Its energy contribution, summed over
+these links, is at least \(c_e/16\) and at most \(1/R'\).
+This proves the claim.
+
+\heading{Keeping the voltage drops in the gaps.}
+Between and outside the \(m\) marks there are \(m+1\) gaps of
+lengths \(\ell_j\), possibly zero. Let \(r_j\) be the resistance
+between the ends of gap \(j\) in the full reduced graph, zero
+for a singleton. On each gap prescribe the restriction of its
+unit-current potential, left end high. Translate the potentials
+so as to drop by one across each mark. The resulting total drop is
+\[
+      T=m+\sum_j r_j\ \ge\ m+(\ell-m)/s_0
+                       = r+m(1-1/s_0),
+\]
+by the choice of a worst interval. The marked edges cost \(m\)
+in energy; path edges and links internal to gap \(j\) cost at
+most \(r_j\) since we only restrict its full potential.
+
+All potentials in a gap are between its endpoint values by the
+maximum principle. A link from gap \(i\) to gap \(j>i\) therefore
+has squared drop at most
+\[
+             T\left(j-i+\sum_{k=i}^j r_k\right).
+\]
+In summing with conductance weights, a unit drop is counted by
+links crossing that mark. A gap drop is counted only by links
+crossing at least one of the gap's at most two adjacent marks.
+The additional energy is at most \(2bT^2/\ell\).
+The minimum energy for a drop \(T\) is \(T^2/r\). Hence
+\[
+    \frac1r\le\frac1T+\frac{2b}{\ell},\qquad
+    1\le\frac{1}{1+\beta(1-1/s_0)}+\frac{2b}{s_0}.
+\]
+Rearranging gives \(\beta(s_0-1)\le2b(1+\beta)\), as required.
+\end{proof}
+
+\subsection{Choosing a balanced edge from a quantile}
+
+Use the positive margin in (B). Round the available lower bounds
+on \(\alpha,\beta\) down to powers of two. By \lemref{lem:count}
+fix a dyadic \(\gamma>0\) such that \(r\ge\gamma\ell\) for every
+interval. Let \(q=\beta\gamma/512\) and \(c=q\gamma/100\).
+Choose a tolerance \(\eps\) smaller than
+\(\min(q/100,\alpha\gamma/1000,\gamma^2 c/1000)\) for reading
+and sampling errors. These choices do not use the path length.
+
+At a call on \(x,y\) use \eqref{eq:scale} in \(G\) and set
+\(H=4h/\gamma\). Then
+\[
+                  \ell\le H\le16\ell/\gamma .
+\]
+Calibrate a clock for \(x,y\) in \(G\) at scale \(H\), with
+tolerance a sufficiently small multiple of \(\eps^2\). By
+\lemref{lem:reuse} it suffices for all probes on \(I\) at scales
+up to \(H\), even after deletions.
+Take \(b_0=\lceil C_0\log(2n)/q\rceil\) independent samples at
+scale \(h\) and this clock.
+For each non-null occurrence of an edge \(e\), estimate its score
+\[
+                \sigma_e=\frac{H}{H+R_{G-e}(x,y)} .
+\]
+Keep the \(\lceil q b_0\rceil\) smallest estimated scores, with
+multiplicity. Abort if there are too few. This stage uses only
+the current terminals, whatever edges were sampled.
+
+\begin{lemma}[Retained edges]\label{lem:retained}
+With arbitrarily high inverse-polynomial confidence for sufficiently
+large \(C_0\), all retained edges have
+\(R_{G-e}(x,y)>(1+\alpha/2)\ell\). At least one has position
+\(j\) in \(I\), counted from one, satisfying
+\(\min(j,\ell+1-j)\ge c\ell\).
+\end{lemma}
+\begin{proof}
+The total ideal edge probability in \eqref{eq:flow} is
+\(hr/(h+r)^2\ge\gamma/25\), since \(r/h\in[\gamma/4,2]\).
+The marked mass in \eqref{eq:count} therefore gives probability
+at least \(3q\) of sampling a mark, even after error. With high
+probability there are at least \(\lceil q b_0\rceil\) marks.
+The gap between scores at the two deletion thresholds is
+\[
+ \frac{H(\alpha/2)\ell}
+ {(H+(1+\alpha/2)\ell)(H+(1+\alpha)\ell)}
+       \ \ge\ \alpha\gamma/288>2\eps .
+\]
+This proves the first assertion. In particular every retained
+edge is on the path. At most \(2c\ell\) path edges violate the
+position condition. Their normalized flow mass is at most
+\(2c/\gamma\), since each squared current is at most one.
+The probability of such a draw is at most \(3q/100\) after
+error. With high probability fewer than \(qb_0/2\) such draws
+occur. Both tail estimates follow from binomial concentration.
+\end{proof}
+
+\begin{proof}[Completion of \thmref{thm:electrical}(B)]
+Orient each retained edge by comparing its endpoints' scores
+from \(x\) at scale \(H\) in \(G-e\), larger score first.
+For the correct orientation \(uv\), the surviving prefix and
+suffix and the resistance triangle give
+\[
+     R_{G-e}(x,u)\le j-1,\qquad
+     R_{G-e}(x,v)>j+\alpha\ell/2.
+\]
+The score gap is at least \(\alpha\gamma/288\) by the same
+calculation as in \lemref{lem:retained}; the orientation is correct.
+In \(G\), estimate \(\min(R(x,v),R(u,y))/H\) by inversion, to
+error at most \(4\eps\). Accept any retained edge with estimate at
+least \(\gamma^2 c/32\). There is one, since the position condition
+gives true ratio at least \(\gamma^2 c/16\). Every accepted edge
+leaves child lengths at most \((1-\gamma^2 c/64)\ell\), since
+both measured separations in edges are at least the corresponding
+resistances and \(H\ge\ell\).
+
+Write \(s\) once and apply the split in order: recurse on \(x,u\),
+append \(v\), recurse on \(v,y\). Equal endpoints return directly.
+Discard the table before descending. It occupies \(O(\log^2 n)\)
+classical bits, and each of the \(O(\log n)\) frames needs only
+constantly many words. On accurate estimates and the events in
+\lemref{lem:retained}, the endpoint probes all have ends on \(I\).
+The accounting rule of \secref{sec:local} applies with
+\(U=16/\gamma\). Including the table operations, writes and scale
+searches gives \(\soft(\sqrt{Wd})\) time. Impose the depth and
+time caps and sum conditional failure probabilities up to the
+first error, as in \secref{sec:strict}.
+\end{proof}

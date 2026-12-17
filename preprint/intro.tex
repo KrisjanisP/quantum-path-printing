@@ -1,0 +1,414 @@
+\section{From detecting a connection to printing a path}
+\label{sec:intro}
+
+Suppose a large graph is available through local queries. Two
+specified vertices are connected. We want to print the vertices of
+a shortest path, one at a time, starting at the source. There is
+room for a few vertex names and counters, but no table of predecessors.
+Can we spend about as much time on the entire list as a quantum walk
+would spend detecting a connection?
+
+There are two reasons why even a fast procedure for finding one path
+edge need not suffice. First, the edge may belong to a long detour.
+Second, finding a middle edge and recursing on the two sides can
+search the same graph over and over. To see the cost, suppose a
+distance-\(\ell\) search on \(n\) vertices costs \(\sqrt{n\ell}\).
+At recursion depth \(j\), even perfect halving gives a bill of
+\(2^{j/2}\sqrt{nd}\) if every call pays for all \(n\) vertices.
+Running the calls in parallel reduces depth, but leaves this bill.
+
+We give a way to make the \emph{sequential} cost add up. The relevant
+size for an interval \(I\) of the unknown path is a number \(m_I\)
+that measures how much of the graph a walk must explore for that interval.
+The algorithm learns when to stop without knowing \(m_I\). In the
+bounded-degree case, under the promises below, we can arrange at
+each depth that
+\[
+   \sum_I m_I=\soft(n),
+   \qquad
+   \sum_I \sqrt{m_I\,|I|}
+        \le \sqrt{\Bigl(\sum_I m_I\Bigr)\Bigl(\sum_I |I|\Bigr)}
+        =\soft(\sqrt{nd}).
+\]
+The regions explored may overlap. In \secref{sec:local} we define
+\(m_I\) as the weighted sum of squares of a function on the vertices.
+Only the proof needs this function. The key condition for this
+accounting is a lower bound on resistance proportional to length,
+up to logarithmic factors, along the path. On a forest there is
+an even simpler choice: cut the path into pieces by deleting edges,
+then charge each piece to its own connected component.
+
+\subsection{Results and input conventions}
+
+Let \(G\) be a simple undirected unweighted graph on \(n\ge2\)
+labelled vertices. The input includes \(n\) and distinct connected
+vertices \(s,t\). Write \(d=\dist_G(s,t)\), counting edges. We use
+\(R_H(x,y)\) for effective resistance in a subgraph \(H\), with a
+unit resistor on every edge and value \(+\infty\) for disconnected
+terminals. Equivalently, it is the minimum sum of squared edge currents
+needed to send one unit from \(x\) to \(y\). We write \(R\) without
+a graph subscript for resistance in \(G\). We use two elementary
+facts proved in \secref{sec:local}: resistance is at most path
+length, and it satisfies the triangle inequality.
+
+The cleanest result concerns forests. Even here we may have to
+choose among large branches without knowing which leads to \(t\).
+
+\begin{theorem}[Logarithmic total space on forests]\label{thm:forest}
+On forests a quantum algorithm prints the unique \(s,t\) path
+in order in sequential time
+\[
+   \soft(\sqrt{nd})\ \text{on bounded-degree lists},
+   \qquad
+   \soft(n\sqrt d)\ \text{on adjacency matrices}.
+\]
+It uses \(O(\log n)\) classical bits and qubits \emph{combined}.
+\end{theorem}
+
+In particular, when \(d=\Theta(\sqrt n)\), the bounded-degree
+time is \(\soft(n^{3/4})\). Even a recursive algorithm storing
+just one vertex label at each of logarithmically many levels
+would exceed this space bound. We will store a direction only
+when many possible labels convey it.
+
+We next give three results allowing cycles. The first exploits
+edges that are costly to bypass.
+A path of length \(\ell\) by itself has resistance \(\ell\).
+We ask how many individual deletions would leave at least this
+much resistance, even with the rest of the graph available.
+
+\begin{theorem}[Many expensive deletions]\label{thm:electrical}
+Suppose there is a simple \(s,t\) path \(P\) such that, for a
+known constant \(0<\beta\le1\), every nonempty subpath
+\(I=P[x,y]\) of \(\ell\) edges satisfies
+\begin{equation}\label{eq:promise}
+   \#\{e\in I:R_{G-e}(x,y)\ge\ell\}\ \ge\ \beta R(x,y).
+\end{equation}
+Then \(P\) is shortest. A quantum algorithm prints a shortest
+path in order with the times of \thmref{thm:forest}.
+It uses \(O(\log n)\) qubits and \(O(\log^2 n)\) classical bits.
+\end{theorem}
+
+The right side of \eqref{eq:promise} may look small. We will show
+that it is at least a constant times \(\ell\). The non-strict
+inequality on the left allows equal-length alternatives. With
+strict inequality throughout, the algorithm must return \(P\)
+itself. In particular this covers the global condition
+\begin{equation}\label{eq:global}
+                   R_{G-e}(s,t)>|P|\qquad(e\in P).
+\end{equation}
+Indeed, after deleting an edge of \(I\) its outside prefix and
+suffix still have resistance at most their lengths. Thus
+\(|P|<R_{G-e}(s,t)\le |P|-\ell+R_{G-e}(x,y)\). All
+\(\ell\ge R(x,y)\) edges qualify, so \(\beta=1\) works.
+
+The next algorithm handles networks in which a single edge
+can be easy to bypass, but a small neighborhood is not.
+Write \(B_b(p)\) for the vertices at graph distance at most
+\(b\) from \(p\). Deleting a set removes all incident edges.
+
+\begin{theorem}[Small ball bottlenecks]\label{thm:balls}
+Let \(0<\alpha\le1\) be fixed and known, and let
+\(1\le b\le A\le C\log^c(2n)\) be supplied integers for fixed
+\(C,c\). Suppose some shortest \(s,t\) path \(P\) satisfies,
+at every \(p\in P\),
+\begin{equation}\label{eq:ball-promise}
+  |B_{\lceil 10000 b/\alpha\rceil}(p)|\le A,\qquad
+  R_{G-B_b(p)}(s,t)\ge(1+\alpha)d .
+\end{equation}
+A quantum algorithm prints a shortest path in order with the
+times of \thmref{thm:electrical}, using \(O(\log n)\) qubits
+and polylogarithmically many classical bits, or \(O(\log^2 n)\)
+classical bits for bounded \(A\).
+\end{theorem}
+
+In particular, for fixed degree and fixed \(b\) it suffices that
+every simple terminal path meet every radius-\(b\) ball centered
+on one shortest path. Take \(\alpha=1\) and a constant \(A\).
+In general the volume condition is local, and the graph can
+remain connected after the deletion.
+
+For our last algorithm, call the union of all simple \(s,t\) paths
+the \emph{core}. Its blocks are its maximal biconnected subgraphs,
+with each bridge counted as a block. The cycle rank of a connected
+graph on \(v\) vertices with \(m\) edges is \(m-v+1\), the number of
+edges outside a spanning tree.
+
+\begin{theorem}[Few cycles per block]\label{thm:blocks}
+Suppose each block of the core has cycle rank at most a supplied
+integer \(0\le w\le C\log^c(2n)\), for fixed \(C,c\).
+A quantum algorithm prints a shortest path in order with the same
+time bounds as in \thmref{thm:electrical}, using \(O(\log n)\) qubits
+and \(O((1+w)\log^2 n)\) classical bits.
+\end{theorem}
+
+This includes forests and cacti. It allows arbitrary graphs attached
+at single core vertices and exponentially many shortest paths.
+The algorithm does not know which edges are in the core. None
+of the algorithms requires the path, its length or a decomposition.
+
+\heading{Probability and cost.}
+For every fixed \(a>0\), on each promised input the entire list is
+correct \emph{and} the stated time bound holds on one event of
+probability at least \(1-n^{-a}\). A supplied upper bound
+\(d\le K\le n-1\) gives a time cap over all random and
+measurement outcomes by replacing
+\(d\) with \(K\); the default is \(K=n-1\).
+Failure may leave an incomplete or incorrect stream. The space bounds
+always hold. The input is read-only. The output is append-only and
+never queried. We count classical bit operations, gates from a fixed
+finite set, oracle calls, initialization and writes, including the
+cost of generating and retaining random seeds. All query, control
+and scratch registers count toward space. We use \(\soft\) to hide
+powers of \(\log(2n)\); constants can depend on the fixed promise
+and confidence parameters. The bounds are asymptotic. In particular
+the proof of \thmref{thm:electrical} uses logarithmic powers in
+the hundreds, far from a practical time estimate.
+
+\heading{Access.}
+All oracles act coherently by XOR into a target register. Bounded-degree
+lists give degrees and neighbors at fixed ports, with a sentinel
+for unused ports. The maximum degree is a fixed constant. A matrix
+query returns one adjacency bit; degrees can be arbitrary and are
+not supplied. The following more general convention accounts for
+both access costs.
+
+At vertex \(v\) there are \(c_v\) slots, padded to a positive power
+of two at most \(2n\). Each neighbor occurs once. A valid slot names
+both its neighbor and its reverse slot there; invalid slots return a
+sentinel. We assume a capacity query and a slot query, or reversible
+implementations taking polylogarithmic time and logarithmic scratch.
+Set
+\[
+       W=\sum_{v\text{ in the original component of }s} c_v .
+\]
+All our upper bounds take the form \(\soft(\sqrt{Wd})\).
+An upper bound \(M\ge W\) gives the hard cap \(\soft(\sqrt{MK})\),
+with \(M=2n^2\) always available. The bounds above take \(M=O(n)\)
+for bounded degree and \(M=O(n^2)\) for matrices.
+
+On bounded-degree lists a scan finds reverse ports. In a matrix use
+opposite vertex labels as slots. In \thmref{thm:hard} below,
+with \(D\) slots and arbitrary
+holes we mean \(D\) logical ports; any padding up to the next
+power of two is always empty. For arbitrary-degree lists with
+reverse ports, or lists sorted by neighbor with degrees supplied, pad
+the original degree to the next power of two, using one at isolates.
+Then \(W=\Theta(m_*)\) for \(m_*\) edges in the terminal component.
+For sorted lists, binary search finds a reverse port. Retain the
+bits choosing successive halves, recompute each midpoint from this
+prefix, and erase the queried label immediately after the comparison.
+Copy the result and reverse the search. This needs logarithmic
+scratch. At unbounded degree we do require efficient reverse access.
+
+\begin{theorem}[Forest lower bounds]\label{thm:hard}
+For all sufficiently large \(n\) and all integers
+\(16\log_2 n\le K\le n-1\), even on forests of maximum degree at
+most three with \(s,t\) connected and \(d=K\), printing \emph{any} simple
+\(s,t\) path with success at least \(2/3\) per input requires the
+following worst-case numbers of queries. Space is unrestricted and
+the exact distance \(K\) may be supplied.
+\begin{center}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Access & Quantum & Randomized classical\\
+\midrule
+Packed lists of degree at most three & \(\Omega(\sqrt{nK})\) & \(\Omega(n)\)\\
+\(D\) reciprocal slots with holes, \(3\le D\le n\)
+ & \(\Omega(\sqrt{nDK})\) & \(\Omega(nD)\)\\
+Adjacency bits & \(\Omega(n\sqrt K)\) & \(\Omega(n^2)\)\\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{theorem}
+
+Degree-three forests meet all three additional promises with fixed parameters.
+Thus the time bounds with \(K\)
+are optimal up to logarithmic factors in these models and this
+range. This is a worst-case comparison at each fixed distance,
+so it also applies when \(K\) is only an upper bound. It does
+not assert a lower bound for each input or for all edge
+densities in the packed-list model.
+
+\subsection{Examples and limits}
+
+A chain of \(k\) four-cycles, with consecutive cycles joined by
+bridges and opposite entry and exit vertices on each cycle, has
+\(2^k\) shortest paths of length \(3k-1\). Its blocks have cycle rank
+at most one. Under bounded-degree access, attaching arbitrary
+bounded-degree graphs through single vertices can bring \(n\) up
+to order \(k^3\). The algorithm then takes \(\soft(k^2)\) time and
+\(O(\log^2 k)\) total bits and qubits, while printing a path of
+length \(\Theta(k)\). It need not enumerate even the vertices of
+the connected component.
+
+The local count allows more than \eqref{eq:global}. Triangles
+in series separated by bridges satisfy \eqref{eq:promise}: use one edge per
+triangle. Intervals of length at least two contain at least a third
+bridges, and a single triangle edge has bypass resistance two.
+Take \(\beta=1/3\). For a long chain, bypassing one
+triangle edge leaves the total resistance below the path length,
+so \eqref{eq:global} fails. On the chain of four-cycles just
+described, the same count works: within one chosen two-edge arc
+either deletion leaves resistance at least the interval length,
+and intervals meeting a bridge have at least a fifth of their
+edges on bridges. Thus \(\beta=1/5\) suffices even with ties.
+
+The electrical theorem also applies to graphs of high cycle rank
+with no fixed relative gap in the deletion test. For a
+path of \(d\) edges, put a private path of length
+\(b=\lceil 2\sqrt d\rceil\) in parallel with each edge, and one
+path of length \(L=\lceil4d^{3/2}\rceil\) in parallel with the
+whole chain. All new interiors are disjoint. After deleting any
+original edge the chain has resistance
+\[
+       T=(d-1)b/(b+1)+b=d+(3/2+o(1))\sqrt d .
+\]
+The resistance after including the outside path is
+\(T-T^2/(L+T)=d+(5/4+o(1))\sqrt d\). Thus \eqref{eq:global}
+holds for large \(d\), the relative gap tends to zero, and the
+outside path puts all \(d+1\) independent cycles into a single
+block. The maximum degree is four.
+
+The ball condition covers a different example. Take a long
+two-row ladder with terminals at the two ends of the top row.
+The unique shortest path stays on top, but each of its edges has
+a three-edge detour. Its deletion leaves resistance at most
+\(d/2+O(1)\): send half the current along each row, bypassing
+the missing edge along the bottom with two rungs, and use the end
+rungs for the bottom half. The ladder is one block of rank \(d\).
+Yet every terminal route visits each column, so \(b=1\) works in
+\thmref{thm:balls}. Even an extra independent route of length
+\(2d\) between the terminals is allowed. In contrast, the
+opposite-terminal cycle of length \(2d\) has ties and satisfies
+the other two theorems, but a ball of radius \(o(d)\) at the
+middle of either arc leaves a route of length \(d\).
+
+\begin{corollary}[Bounded tree-length]\label{cor:tree}
+For fixed degree, the times and space of \thmref{thm:electrical}
+also suffice if the core has bounded tree-length, with a known
+constant bound. No tree decomposition is supplied.
+\end{corollary}
+\begin{proof}
+Recall that a tree decomposition has bags of vertices indexed by
+a tree. The bags cover the vertices, contain the ends of every
+edge together in some bag, and the bags containing any one vertex
+form a connected subtree. Tree-length at most \(k\) means that
+each bag can be taken to have diameter at most \(k\) in the
+graph metric~\cite[Section~1.2]{dragan2012collective}.
+Fix such a decomposition of the core, using distances in the core.
+Since there is an edge, \(k\ge1\). Join bags containing \(s,t\)
+by a tree path. Every terminal route meets each bag on this
+tree path, since the union of the subtrees of its vertices is
+connected and contains the two end bags.
+
+Take a vertex \(p\) of a shortest route \(P\). If it belongs to
+a bag on the tree path, that bag lies in \(B_k(p)\). Otherwise
+its subtree lies in a branch attached to the tree path at a bag
+\(U\). Both the prefix and the suffix of \(P\) at \(p\) must
+meet \(U\), by the same connectedness argument. The part between
+these visits has length at most \(k\), since it is shortest.
+The distance in \(G\) is at most that in the core, so
+\(U\subseteq B_{2k}(p)\). In either case deleting the ball
+disconnects \(s,t\), since every simple terminal path is in the
+core and meets the bag. Apply \thmref{thm:balls} with \(b=2k\),
+\(\alpha=1\) and a constant \(A\) bounding balls of radius
+\(10000b\) at the given degree.
+\end{proof}
+
+The promises still exclude simple examples. In a sufficiently
+large square grid with terminals at the ends of a middle row,
+one can bypass any edge in that row as on a ladder, and bypass a
+middle ball of polylogarithmic size with only \(o(d)\) extra steps.
+The grid has one block of quadratic rank in \(d\).
+
+\subsection{Comparison with earlier work}
+
+Belovs and Reichardt~\cite[Theorem~3]{belovs2012span} decide
+connectivity with \(O(n\sqrt K)\) matrix queries when positive
+instances have a path of length at most \(K\).
+Belovs~\cite[Theorem~4]{belovs2013quantum} detects a marked
+vertex using \(O(\sqrt{mR})\) walk steps in the unit-weight,
+single-source case with \(m\) edges and resistance bound \(R\).
+Apers, Jeffery, Pass and Walter~\cite[Theorem~15]{apers2023no}
+decide undirected connectivity in \(\soft(n)\) gates and queries
+and logarithmic space with quantum-walk or sorted-array access.
+We use detection as a cost benchmark: our inputs are already
+promised connected.
+
+Jeffery, Kimmel and Piedrafita~\cite[Theorems~20, 25 and 26]{jeffery2023quantum}
+distinguish finding one path edge from finding a path. In the matrix
+model they obtain expected query bounds \(\soft(nL^{1+o(1)})\) for
+a unique simple path and \(\soft(nL^{3/2})\) in general, where \(L\)
+is the longest simple terminal path. In the general case they
+seek a path, which need not be shortest. Their unique-path recursion
+already samples, verifies and balances a split. Here a long second
+path need impose no cost proportional to its length.
+
+The closest comparison is \WP~\cite[version~3]{wesoowski2024advances}.
+Their Condition~1 is \eqref{eq:global}, by monotonicity of resistance under
+deletions. Their Theorem~1 gives \(\soft(d^2\sqrt m)\) steps under
+that condition, with \(O(\log n)\) qubits and \(O(d\log d)\)
+classical bits as stated there. Their Theorem~2 gives
+\(\soft(d\sqrt m)\) steps on two classes, a constant multiplicative
+deletion gap or a loop-erased random walk returning the shortest
+path with probability at least \(0.537\). We quote the step
+bounds in the sense of expected time used in their abstract. Their
+\(\soft(\sqrt{dm})\) bound is \emph{parallel depth}, using
+\(O(d\log n)\) qubits. Their Lemma~10 identifies interval hypotheses
+covering both classes. We show in \secref{sec:many} that the
+sampling hypothesis there implies the resistance hypothesis and
+that \eqref{eq:promise} suffices without their positive margin.
+Our comparison concerns the
+unweighted case. On bounded-degree lists with \(m=\Theta(n)\) we
+obtain the smaller scale sequentially. For general degrees we have
+specified the reverse-access requirement explicitly.
+
+For trees represented by doubly connected edge lists, Asano,
+Mulzer and Wang~\cite[Theorem~2]{asano2011constant} report the
+path in linear time with constantly many workspace registers.
+On bounded-degree lists the same local neighbor operations take
+constant time. Our forest result improves the time scale for short
+paths. The idea of recovering a stack from partial information
+also appears in the compressed stacks of Barba et al.~\cite{barba2013space}
+for sequential input algorithms. Here the representation exploits
+the volume of a set of interchangeable destinations in a tree.
+
+Classical small-space results also include shortest-path output
+on series-parallel graphs~\cite[Theorem~5]{jakoby2007logspace} and
+read-only cactus graphs~\cite[Section~4]{brimkov2017memory}.
+Elberfeld, Jakoby and Tantau~\cite[Theorem~I.3]{elberfeld2010logspace}
+can count simple paths of each length in logarithmic space for fixed
+treewidth. Classical distance and reporting data structures for
+bounded treewidth also use preprocessing
+\cite[Corollary~4.1]{chaudhuri2000shortest},
+\cite[Theorem~13]{chatterjee2016optimal}. Our cost includes all
+setup, and the block restriction applies only to the hidden core.
+
+Small metric separators are also used in constructing additive
+tree spanners~\cite[Theorem~3]{dragan2012collective}. Manning's
+bottleneck property~\cite[Theorem~4.6]{manning2005geometry}
+requires a uniform radius such that, for every pair, some
+midpoint is approached within that radius by every path joining
+the pair. Our ball hypothesis concerns just the given terminals,
+at all positions on one optimum, and permits long avoiding paths.
+
+\heading{How to read the proofs.}
+The common measurement and its cost are in \secref{sec:local};
+the circuit is in \appref{app:walk}. The four algorithms can then
+be read independently. For the smallest space bound,
+\secref{sec:forest} compresses the traversal stack on forests.
+For a first application of the voltage profiles,
+\secref{sec:balls} finds small sets and combines distance tables
+across them. For \thmref{thm:electrical},
+\secref{sec:many} derives the structure of equal-length detours.
+In \secref{sec:strict} we first try to certify a middle edge on
+a shorter interval. If this fails, we compare candidates by trying
+to avoid them. The cost of this second procedure is the main
+reason for keeping track of resistance at several accuracies.
+For \thmref{thm:blocks}, \secref{sec:blocks} locates a block using
+a temporary tree and reconstructs its shortest route even when
+that tree is wrong. The random-order estimates are in
+\appref{app:orders}.
+The forest lower bounds in \secref{sec:lower} are independent of
+the algorithms.

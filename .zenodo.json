@@ -1,0 +1,12 @@
+{
+  "title": "Printing shortest paths with quantum walks and polylogarithmic space: research draft and Lean formalization",
+  "upload_type": "software",
+  "description": "<p>Research draft (15 December 2026) and partial Lean 4 formalization. Not peer reviewed. The forest lower bounds (Theorem 5) are fully machine-checked for the stated query models. The four algorithmic upper bounds are checked in large parts; their end-to-end sequential time and space bounds are still open. See README.md and KNOWN-ISSUES.md.</p>",
+  "creators": [
+    {"name": "TO BE COMPLETED, Given", "affiliation": "TO BE COMPLETED"}
+  ],
+  "keywords": ["quantum walks", "quantum query complexity", "space-bounded computation", "shortest paths", "Lean 4", "formal verification"],
+  "license": "TO-BE-CHOSEN",
+  "version": "0.1.0-draft",
+  "language": "eng"
+}

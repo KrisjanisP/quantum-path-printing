@@ -1,0 +1,288 @@
+\section{What the deletion count implies}\label{sec:many}
+
+There are two obstacles to using \eqref{eq:promise}. We do not
+yet know whether resistance measures length well enough to apply
+\lemref{lem:profiles}. And a split on a shortest path could lead
+away from the particular path in the promise. We resolve both
+issues here, before giving the algorithm in \secref{sec:strict}.
+
+\subsection{How much one edge matters}
+
+For a path \(I\) of length \(\ell\) from \(x\) to \(y\) in
+a graph \(D\), put \(r=R_D(x,y)\) and \(\delta_I=\ell-r\).
+This \emph{deficit} is the energy saved by using the electrical
+flow instead of sending a unit along \(I\). It is nonnegative.
+It is also superadditive: for edge-disjoint subintervals \(A\)
+of \(I\),
+\begin{equation}\label{eq:deficits}
+                 \sum_A\delta_A\le\delta_I .
+\end{equation}
+Apply the resistance triangle inequality along the intervals and
+the gaps between them, bounding gap resistances by gap lengths.
+
+Call \(e\in I\) a \emph{mark} of \(I\) if
+\(r'=R_{D-e}(x,y)\ge\ell\). Membership in \(I\) is part of
+the definition. For example, take one arc between opposite
+vertices of a four-cycle. Deleting an edge of the other arc
+also gives resistance two, but does not count towards this arc's marks.
+
+\begin{lemma}[One deletion]\label{lem:deficit}
+Let \(F\) be the electrical unit flow in \(D\) from \(x\) to \(y\).
+For \(e=uv\in I\) oriented along \(I\), put
+\(a_e=1+R_{D-e}(u,v)\). Then
+\begin{equation}\label{eq:bypass}
+  \delta_I\ge1/a_e,\qquad r'\ge a_e-\ell .
+\end{equation}
+If \(r'<\infty\), then \(r'-r=F_e^2 a_e\); if also \(r'>r\),
+\begin{equation}\label{eq:drop}
+  F_e D_e=r'-r,\qquad (1-1/F_e)^2\le\delta_I/(r'-r),
+\end{equation}
+where \(D_e\) is the drop from \(u\) to \(v\) in the new
+unit-current potential. A mark satisfies \(F_e\ge1/2\) and
+\(a_e\ge\delta_I\).
+\end{lemma}
+
+The forward-current bound with strict deletions is due to
+\WP~\cite[Lemma~5]{wesoowski2024advances}. We include the
+calculation because we also need the sign for approximate tests.
+
+\begin{proof}
+The edge alone is in parallel with its complement, so
+\(1-R_D(u,v)=1/a_e\). Use \eqref{eq:deficits} for the first
+bound and the surviving prefix and suffix in \(D-e\) for the
+second. A disconnecting edge carries one unit. Otherwise, every
+feasible flow after deletion is \(F\) plus a circulation cancelling
+\(F_e\). By orthogonality the energy increment is exactly the
+energy of the circulation. Its minimum is \(F_e^2a_e\): cancel
+on the edge and send the same current between its ends in \(D-e\).
+This is the deletion identity of \cite[Lemma~3]{gupta2019electrical}.
+It holds also for edges outside \(I\).
+
+Let \(F'\) be the new unit flow extended by zero at \(e\), and
+let \(T\) send a unit along \(I\). Write \(u'\) for the new
+potential, so \(u'(x)-u'(y)=r'\) and \(u'(u)-u'(v)=D_e\).
+For either old flow \(Y=F,T\), summation by parts in \(D\) gives
+\(\langle\nabla u',Y\rangle=r'\). To replace the gradient by
+\(F'\) we subtract the missing entry \(D_eY_e\). Thus
+\[
+   \langle F',F\rangle=r=r'-D_e F_e,\qquad
+   \langle F',T\rangle=r'-D_e .
+\]
+Here the first equality follows from orthogonality to \(F'-F\).
+For \(r'>r\) the inner product of \(F'-F\) with \(T-F\) is
+\((r'-r)(1-1/F_e)\). Their squared norms are \(r'-r\) and
+\(\delta_I\), giving \eqref{eq:drop}. A mark has \(r'>r\):
+if \(r=\ell\), then \(F=T\) and deleting a used edge strictly
+raises energy. Thus \((1-1/F_e)^2\le1\), giving \(F_e\ge1/2\).
+Finally \(a_e\ge r'-r\ge\delta_I\) since \(|F_e|\le1\).
+\end{proof}
+
+\subsection{From a count to a resistance bound}
+
+Return to the promised path \(P\) in \(G\). On an interval
+\(I=P[x,y]\) write \(r=R(x,y)\), let \(m\) count its marks and
+let \(F\) be the \(x,y\) electrical unit flow.
+
+\begin{lemma}[Counting expensive deletions]\label{lem:count}
+Under \eqref{eq:promise}, \(P\) is shortest, and on every
+nonempty interval
+\begin{equation}\label{eq:count}
+    \sum_{e\ {\rm marked}}\frac{F_e^2}{r}\ge\frac{\beta}{4},
+    \qquad
+    \frac{\ell}{r}\le 1+\frac{32(1+\beta)}{\beta}.
+\end{equation}
+With strictly greater resistance required in \eqref{eq:promise},
+\(P\) is uniquely shortest.
+\end{lemma}
+
+For comparison, \WP~\cite[Lemma~10]{wesoowski2024advances}
+assume on each interval that \(r/\ell\) is bounded below by
+a positive constant and that, for fixed \(\alpha>0\), sampling
+with probabilities \(F_e^2/r\) gives \(R_{G-e}(x,y)>(1+\alpha)\ell\)
+with constant probability. Every such edge lies on \(I\), and
+each has probability at most \(1/r\). The sampling hypothesis
+therefore implies \eqref{eq:promise}, hence the resistance
+hypothesis by \eqref{eq:count}. Conversely a count of \(\beta r\)
+at their higher threshold gives sampling probability at least
+\(\beta/4\) there by \lemref{lem:deficit}.
+
+\begin{proof}
+Any strictly shorter route would contain a
+detour between two vertices of \(P\), internally disjoint from
+\(P\), shorter than their separation along \(P\). Indeed, split
+the route at all its visits to \(P\). The absolute changes of
+path index sum to at least \(|P|\), and parts that simply traverse
+path edges contribute exactly their length. On the interval spanned
+by the detour there could be no mark. Under strict deletion even
+an equally short detour is impossible, proving uniqueness in
+that case. The mass bound follows from \lemref{lem:deficit}.
+
+Choose an interval maximizing \(s_0=\ell/r\). The proof of the
+second bound compares this interval with the gaps between its
+marks. We may suppose \(s_0\ge2\). Eliminate all vertices of its
+component outside the interval by minimizing energy at prescribed
+path values. A link of conductance \(a\) contributes \(a\) times
+the squared voltage difference to energy. Eliminating a vertex
+with incident conductances \(a_i\)
+adds a link of conductance \(a_i a_j/\sum_k a_k\) between each pair
+of neighbors \(i,j\): substitute \(z=\sum a_i z_i/\sum a_i\)
+in \(\sum a_i(z-z_i)^2\) and expand. The resulting graph has just
+the vertices of \(I\), with the original unit path and extra
+links of nonnegative conductance. Since it preserves every minimum
+energy with two path values fixed at zero and one, it preserves
+resistances between path vertices. It also commutes with deletion of
+an original path edge, whose energy term is independent of every
+eliminated variable.
+
+\heading{How much can cross a marked cut?}
+For a mark \(e\), let \(c_e\) be the sum of conductances of extra
+links crossing the cut between its two sides along \(I\). We show
+\[
+        c_e\le 16/\ell.
+\]
+If \(c_e=0\) there is nothing to show. Otherwise
+\(R'=R_{G-e}(x,y)\) is finite. Use the deleted graph's
+unit voltage, one at \(x\) and zero at \(y\). Let \(\Delta\) denote
+its signed drop across the missing edge, oriented along the path.
+Rescaling \eqref{eq:drop} gives \(F_e\Delta=1-r/R'\).
+Here \(r\le\ell/2\) on the maximizing interval, \(R'\ge\ell\)
+and \(0<F_e\le1\), so \(\Delta\ge1/2\).
+Let \(P_+\) and \(P_-\) be the total forward drops and backward
+rises along the remaining path edges. Then
+\[
+  P_++P_-\le\sqrt{(\ell-1)/R'}<1,\qquad
+  P_+-P_-=1-\Delta,\qquad 2P_-<\Delta .
+\]
+The first inequality is Cauchy-Schwarz using the voltage energy
+\(1/R'\). Across any extra link crossing the cut, the drop
+equals \(\Delta\) plus the signed drops on the two intervening
+path segments. It is at least \(\Delta-P_-\ge1/4\).
+Its energy contribution, summed over
+these links, is at least \(c_e/16\) and at most \(1/R'\).
+This proves the claim.
+
+\heading{Keeping the voltage drops in the gaps.}
+Between and outside the \(m\) marks there are \(m+1\) gaps of
+lengths \(\ell_j\), possibly zero. Let \(r_j\) be the resistance
+between the ends of gap \(j\) in the full reduced graph, zero
+for a singleton. On each gap prescribe the restriction of its
+unit-current potential, left end high. Translate the potentials
+so as to drop by one across each mark. The resulting total drop is
+\[
+      T=m+\sum_j r_j\ \ge\ m+(\ell-m)/s_0
+                       = r+m(1-1/s_0),
+\]
+by the choice of a worst interval. The marked edges cost \(m\)
+in energy; path edges and links internal to gap \(j\) cost at
+most \(r_j\) since we only restrict its full potential.
+
+All potentials in a gap are between its endpoint values by the
+maximum principle. A link from gap \(i\) to gap \(j>i\) therefore
+has squared drop at most
+\[
+             T\left(j-i+\sum_{k=i}^j r_k\right).
+\]
+In summing with conductance weights, a unit drop is counted by
+links crossing that mark. A gap drop is counted only by links
+crossing at least one of the gap's at most two adjacent marks.
+Thus the additional energy is at most
+\[
+            \frac{16T}{\ell}\left(m+2\sum_j r_j\right)
+               \le\frac{32T^2}{\ell}.
+\]
+The minimum energy for a drop \(T\) is \(T^2/r\). Hence
+\[
+    \frac1r\le\frac1T+\frac{32}{\ell},\qquad
+    1\le\frac{1}{1+\beta(1-1/s_0)}+\frac{32}{s_0}.
+\]
+Rearranging gives \(\beta(s_0-1)\le32(1+\beta)\), as required.
+\end{proof}
+
+\subsection{Switching to a different shortest path}
+
+Fix inverse powers of two
+\(\gamma\le\beta/(32+33\beta)\) and \(\mu\le\beta\gamma\).
+By \lemref{lem:count}, every interval of \(P\) has resistance at
+least \(\gamma\) times its length and at least \(\mu\) times its
+length in marks. We will preserve the latter bound under recursion.
+For a graph \(D\) obtained by deletions, call a shortest path a
+\emph{witness} in \(D\) if every nonempty interval of it has at
+least a fraction \(\mu\) of its edges marked in \(D\).
+Deleting edges outside the witness preserves it.
+
+An equally short path need not be a witness. Take the four-cycle
+\(x,u,y,v,x\), and add a two-edge detour around \(uy\).
+The path \(x,u,y\) has one mark on its full interval, \(xu\).
+On \(x,v,y\) neither edge qualifies: deleting either leaves
+resistance \(1+2/3<2\). But once we choose \(xv\) and delete
+it in the remaining search, \(vy\) becomes a bridge.
+
+\begin{lemma}[Changing the split path]\label{lem:wire}
+Let \(I\) be an \(x,y\) witness in \(D\). If \(uv\) occurs
+in that direction on any shortest \(x,y\) path in \(D\),
+there are witnesses from \(x\) to \(u\) and from \(v\) to \(y\)
+in \(D-uv\) whose lengths add to \(|I|-1\). If \(I\) lies on
+an original optimum, these two witnesses joined by \(uv\) can
+replace \(I\) on that optimum.
+
+Under \eqref{eq:promise} in \(G\), every shortest \(s,t\) path \(Q\)
+satisfies
+\begin{equation}\label{eq:all-optima}
+               R_G(u,v)\ge\gamma |Q[u,v]|\qquad(u,v\in Q).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Two shortest paths meet at the same indices, given by distances
+from their common start. Consider a new segment between consecutive
+meetings \(a,b\) with \(I\), of length \(h=|I[a,b]|\). Write
+\(Q_0\) for this detour. Take a mark \(k\) of \(I[a,b]\).
+In \(D-k\) the resistance from \(a\) to \(b\) is exactly \(h\):
+the detour survives. The flow along the detour is therefore
+electrical. Its potential is constant on every other edge and
+distinct at all detour vertices. After removing the detour edges
+from \(D-k\), no component can meet two detour vertices.
+Every vertex of \(I\) still reaches \(a\) or \(b\) along \(I-k\).
+Restoring \(k\) thus joins only the two endpoint components.
+In particular \(Q_0\) is a \emph{wire}: its interior has only
+attachments through single vertices.
+
+If \(uv\) belongs to \(I\), its surviving sides are witnesses.
+Otherwise replace just the segment of \(I\) whose detour contains
+\(uv\). In \(D-uv\) the two remaining arms of the wire consist
+of bridges. Each child consists of an old piece and possibly
+one arm. On a mixed interval of \(p\) old edges and \(q\) arm
+edges, each old mark still qualifies: deleting it leaves resistance
+at least \(p+q\) since the arm is in series. All \(q\) arm edges
+qualify too. This gives at least \(\mu p+q\ge\mu(p+q)\) marks.
+Both pieces are shortest since their concatenation with \(uv\)
+is shortest. Substitution in an original optimum produces a walk
+of length \(d\), hence a simple shortest path.
+
+To prove \eqref{eq:all-optima}, use the wire description with
+\(P\) in \(G\). A simple terminal path cannot visit an attachment
+and return to its only point of contact. Ignore such attachments,
+which therefore carry no current in the comparisons below.
+For \(u\) at fraction \(t_0\) along a new wire of \(Q\) with
+endpoints \(a,b\) and length \(h\), and \(v\) on \(P\) or on
+\(Q\) outside the wire interior,
+\begin{align*}
+ R_G(u,v)={}&(1-t_0)R_G(a,v)+t_0R_G(b,v)\\
+            &+t_0(1-t_0)(h-R_G(a,b)).
+\end{align*}
+Indeed send fractions \(1-t_0,t_0\) from \(u\) along the wire
+to \(a,b\). This is a gradient with equal endpoint values,
+of energy \(t_0(1-t_0)h\), orthogonal to any flow constant along
+the wire. Add the weighted sum of the electrical flows from
+\(a,b\) to \(v\). The sum is a gradient with the right demand.
+Expand its energy, using that the two latter flows differ by the
+electrical \(a,b\) flow.
+
+The correction is nonnegative. Applying the formula at either
+or both endpoints on distinct wires reduces the bound to the
+one on \(P\), since path indices interpolate linearly. On the
+same wire, for two vertices \(j\) edges apart, parallel reduction
+gives resistance \(j-j^2/(h+A)\), where \(A\) is the resistance
+between \(a,b\) outside the wire. This is at least
+\(jR_G(a,b)/h\ge\gamma j\).
+\end{proof}

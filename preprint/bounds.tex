@@ -1,0 +1,358 @@
+\section{Matching query lower bounds on forests}\label{sec:lower}
+
+We prove \thmref{thm:hard}. In all three models the answer is
+unique. The difficulty is to learn which of many possible connections
+joins two trees. The list construction hides that connection in
+parities. The matrix construction instead changes three links between
+chains whose internal labels and lengths are hidden. We use two
+copies in series so that a change in one length can be offset by
+a change in the other. The total distance is public.
+
+The distinction between decision and output matters here: the
+answer to the connectivity question on our inputs is always yes.
+For related lower bounds, D\"urr et al.~\cite[Section~8]{durr2006quantum}
+discuss parity for array connectivity and use straight and crossed
+matchings in their directed strong-connectivity construction.
+Weso{\l}owski and Bao~\cite[Table~1 and Section~3.2]{wesoowski2025quantum}
+state an \(\Omega(\sqrt{\ell m})\) single-pair shortest-path lower
+bound as a corollary of their work on weighted graph problems.
+We give direct proofs with unit edges, an exact prescribed number of
+hops and a promise of connected terminals in a forest.
+The matrix proof uses only individual adjacency bits.
+
+\subsection{An overlap bound}
+
+We use the quantum adversary argument of
+Ambainis~\cite{ambainis2000quantum} in a distributional form.
+Pair inputs \(X,Y\) requiring different answers. Purify a
+fixed-budget algorithm by copying measurement results and output
+into fresh registers and deferring their measurement. In particular,
+replace each append by a controlled XOR into a blank register,
+keeping the record of which steps appended a symbol. This
+preserves the output law and can only give it more workspace.
+Pad early stops with dummy queries. The real part of the mean
+inner product of the states starts at one. At the end it is at
+most \(2\sqrt2/3\): measuring for the correct answer of \(X\) has
+probability at least \(2/3\) on \(X\) and at most \(1/3\) on \(Y\).
+Apply Cauchy-Schwarz separately on that outcome and its complement.
+
+Let \(p_X(i)\) be the squared norm on address \(i\) just before
+a query. For each fixed pair the absolute change of the inner
+product is at most
+\begin{equation}\label{eq:overlap}
+            2\sum_{i:X(i)\ne Y(i)}\sqrt{p_X(i)p_Y(i)} .
+\end{equation}
+Indeed write the pre-query states as \(\sum_i\ket i\psi_{X,i}\)
+and similarly for \(Y\). Equal addresses with identical answers
+contribute zero change. On each differing address the two answer
+oracles satisfy \(\norm{O_X^* O_Y-I}\le2\), giving a change
+at most \(2\norm{\psi_{X,i}}\norm{\psi_{Y,i}}\) by Cauchy-Schwarz.
+For each changed address \(i=i(X,Y)\), Cauchy-Schwarz again gives
+\[
+       \E\sqrt{p_X(i)p_Y(i)}
+           \le\sqrt{\E p_X(i)\,\E p_Y(i)}
+\]
+under the pairing law. In the matrix model combine the two directions of an
+unordered pair into one address.
+
+\subsection{A parity search on packed lists}
+
+Until the last subsection suppose \(K\le n/64\). If the construction
+has terminal distance \(k\le K\), attach \(K-k\) edges in a chain to
+the first root and take its outer end as \(s\). The root originally
+has degree two. This costs at most \(n/64\) extra vertices and
+reveals nothing since \(k\) is fixed. Pad by isolates to reach \(n\).
+
+Put \(q=\lfloor K/16\rfloor\) and take the largest power of two
+\(r\le n/(4(q+2))\). Throughout the stated range and for large
+enough \(n\), we have \(r\ge2,\ q=\Theta(K)\), and \(rq=\Theta(n)\).
+Use two fixed disjoint complete binary trees with \(r\) leaves each,
+rooted at \(s,t\). Pair their leaves by index. For each pair \(i\),
+make two rails with positions \(0,\ldots,q\). Identify the ends
+of rail zero with the paired leaves and leave the ends of rail
+one free. From position \(j-1\) to \(j\) use the straight or
+crossed matching according to a bit \(X_{ij}\).
+
+Promise exactly one even-parity row of the \(r\)-by-\(q\) table.
+An odd row gives two hanging paths. The even row connects the
+trees and also gives a separate path. Thus the graph is a forest
+of maximum degree three with \(2r(q+2)-2\le n/2\) vertices before
+extension. The original route has length \(q+2\log_2 r\le K\) and
+reveals the even row. Degrees, labels and port conventions are
+fixed independently of the bits. Use ports for the previous
+and next positions at internal vertices. A query, even with a
+return port, can be simulated by constantly many bit queries.
+
+\heading{Quantum bound.}
+Choose the even row uniformly and each row independently uniformly
+subject to its parity. Form \(Y\) by flipping one uniformly chosen
+bit in the even row and one in a uniformly chosen odd row, using
+independent columns. This pair law is symmetric. For the changed
+address in the even row of \(X\), the mean \(X\)-weight is at
+most \(1/q\). By symmetry its mean \(Y\)-weight is at most
+\(1/((r-1)q)\): the address is now uniform in the odd rows.
+Interchange the bounds for the second changed address.
+Equation~\eqref{eq:overlap} bounds the mean change by
+\(4/(q\sqrt{r-1})\) per query. A constant total drop requires
+\(\Omega(q\sqrt r)=\Omega(\sqrt{nK})\) queries.
+
+\heading{Classical bound.}
+On the same input distribution a partially exposed row gives no
+parity information until all its bits are read. Simulate new
+probes by fair bits, forcing only the last bit to give the row's
+parity. After \(T\) probes at most \(\lfloor T/q\rfloor\) rows
+have been completed. Searching this many rows for a uniform
+exceptional index and then guessing succeeds with probability
+at most \((\lfloor T/q\rfloor+1)/r\), even adaptively. Thus
+success \(2/3\) on every input costs \(\Omega(rq)=\Omega(n)\).
+
+\subsection{Hidden locations in reciprocal slots}
+
+Let \(b=\lfloor D/2\rfloor\), and give each bit cell an independent
+uniform location in \([b]\). Use that location in an outgoing
+bank at both left vertices of its matching and in a disjoint
+incoming bank at both right vertices. At each leaf the tree
+edge uses a fixed slot of the otherwise unused bank. Other
+tree slots are fixed. Each query, including the return address,
+uses constantly many queries to a table giving the bit at the
+chosen location and an empty symbol elsewhere. When \(b=1\)
+the preceding bounds suffice.
+
+For \(b>1\) in the preceding symmetric pair, move each flipped
+bit to a uniform different location. The law remains symmetric.
+For the bit flipped in the original even row the mean weights
+on its old and new addresses obey
+\[
+\begin{array}{c|cc}
+ & X & Y\\ \hline
+ \text{old} &1/q&1/((r-1)q(b-1))\\
+ \text{new} &1/(q(b-1))&1/((r-1)q).
+\end{array}
+\]
+For example, conditional on \(Y\) the old address is an empty
+location in a uniform cell of a uniform odd row. The second
+flipped bit exchanges the roles. The mean overlap change is
+therefore \(O(1/(q\sqrt{rb}))\) per query. This gives
+\(\Omega(\sqrt{nDK})\).
+
+For the classical bound, simulate hidden locations and request
+a bit only on its first hit. Fix all bits, all other locations
+and the random tape. If one cell always answered empty, let
+\(j\le b\) be the number of distinct locations tried there up to
+the query cap. The actual probability of a hit is \(j/b\), while
+the expected number of probes in this cell up to and including
+the first hit, or until stopping if there is no hit, is at least
+\(\sum_{i=1}^j(1-(i-1)/b)\ge j/2\).
+Thus the mean number of requested bits after \(T\) queries is
+at most \(2T/b\). Truncating at \(\lfloor rq/16\rfloor\) bit
+probes gives success at most \(1/16+1/r\le9/16\) by the parity
+argument. Markov's inequality bounds the additional success
+without truncation by \(32T/(brq)\). Consequently \(T=\Omega(nD)\).
+
+\subsection{Paired switches at a fixed distance in a matrix}
+
+For matrix queries a port location cannot be varied independently
+of the opposite vertex label. Instead we cut and rejoin three
+chains in each of two gadgets. With only one gadget, fixing the
+new connecting length would make one cut determine another.
+Two gadgets leave every pair of proposed arm cuts well spread.
+
+Set \(q=\lfloor K/32\rfloor\) and take the largest power of two
+\(r\le n/(64(q+1))\). Again \(r\ge2,\ q=\Theta(K),\
+rq=\Theta(n)\) for sufficiently large \(n\). Each gadget has
+two fixed trees as before. Choose one uniform leaf on each side independently.
+Between these leaves put an ordered list of internal vertices,
+called the connecting chain. Attach a separate hanging list, an
+\emph{arm}, to each other leaf. Join the right root of the first
+gadget to the left root of the second by one edge. All arm vertex
+counts are independent uniforms on \(\{2q,\ldots,4q\}\).
+Independently, choose the two connecting counts uniformly on the
+same range subject to having sum \(6q\). The two outer roots
+are therefore at distance \(4\log_2 r+6q+3\le K\).
+The two gadgets need at most \(2(4r-2+(2r-1)4q)\le n/4\)
+vertices. Reserve the fixed extension labels. Assign distinct
+remaining labels to the list positions by a uniform injection.
+
+\heading{A symmetric pair.}
+For an input \(X\) choose a uniform arm on each side of each gadget
+independently. In each gadget use the following notation.
+Orient the connecting chain from left to right and both arms
+away from the trees. Propose cuts
+\[
+        B=b_l\operatorname{rev}(b_r),\qquad
+        L=l_1 l_2,\qquad R=r_1 r_2,
+\]
+where juxtaposition concatenates lists and \(\operatorname{rev}\)
+reverses one. Write \(J=\{q,\ldots,2q\}\) and \(Q=q+1\).
+Propose the two lengths \(|b_l|\) independently uniformly in
+\(J\). Independently of these, propose the four lengths
+\(|l_1|,|r_1|\) across the two gadgets uniformly from \(J^4\)
+subject to sum \(6q\). Accept only when all six complementary
+lengths also lie in \(J\). This conditions the entire experiment,
+including \(X\).
+
+Let \(c_j\) count ordered pairs in \(J^2\) of sum \(j\), and
+put \(M_0=2q+1\). Since \(c_j=c_{6q-j}\), the number of allowed
+arm quadruples is
+\[
+        S_0=\sum_{j=2q}^{4q}c_j^2\ge Q^4/M_0
+\]
+by Cauchy-Schwarz. This also counts the acceptable choices of
+connecting counts and their cuts, since each quadruple of halves
+determines both counts and both cuts. Each selected arm has \(Q\)
+acceptable full lengths out of \(M_0\) for any proposed cut.
+Thus the acceptance probability is
+\(\rho=(S_0/(M_0Q^2))(Q/M_0)^4\ge1/64\).
+Also, before acceptance,
+\begin{equation}\label{eq:rho}
+   \Pr[\text{specified values of any }j\text{ arm cuts}]
+        \le 2Q^{-j}\qquad (j=1,2),
+\end{equation}
+since fixing \(j\) entries leaves at most \(Q^{3-j}\) completions.
+
+In each gadget form \(Y\) with connecting chain \(l_1\operatorname{rev}(r_1)\)
+between the selected arm leaves. The former connecting leaves
+now have arms \(b_l l_2\) and \(b_r r_2\).
+Figure~\ref{fig:switch} shows the change. The inverse selects
+these last two arms and proposes lengths
+\(\abs{l_1},\abs{b_l},\abs{b_r}\) for the new connecting chain,
+left arm and right arm. The four old connecting halves have total size
+\(6q\), as do the four new ones. Thus the inverse arm proposals
+obey the same sum constraint, and the distance has not changed.
+This is an involution on accepted
+decorated samples. Elementary probabilities agree in both
+directions: the selection counts are fixed, all length vectors
+have equal weights, the number of occupied positions is preserved,
+and all allowed proposal vectors have equal weight. Thus the pair
+law is symmetric and the correct routes differ.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small]
+ \foreach \x/\state in {0/X,7/Y}{
+   \begin{scope}[xshift=\x cm]
+    \node at (2.65,1.95) {\(\state\)};
+    \foreach \y/\aa/\bb in {1.33/b_l/b_r,0/l_1/r_1}{
+      \draw[thick] (0,\y)--node[above]{\(\aa\)}(1.95,\y);
+      \draw[thick] (3.35,\y)--node[above]{\(\bb\)}(5.3,\y);
+      \foreach \xx in {0,1.95,3.35,5.3} \fill (\xx,\y) circle (1.7pt);
+    }
+    \draw[thick] (1.95,-.75)--node[below]{\(l_2\)}(.6,-.75);
+    \draw[thick] (3.35,-.75)--node[below]{\(r_2\)}(4.7,-.75);
+    \foreach \xx in {1.95,3.35} \fill (\xx,-.75) circle (1.7pt);
+    \draw (0,0)--(-.32,.66)--(0,1.33);
+    \draw (5.3,0)--(5.62,.66)--(5.3,1.33);
+   \end{scope}
+ }
+ \draw[very thick,dashed] (1.95,1.33)--(3.35,1.33)
+          (1.95,0)--(1.95,-.75) (3.35,0)--(3.35,-.75);
+ \begin{scope}[xshift=7cm]
+   \draw[very thick,dashed] (1.95,0)--(3.35,0)
+    (1.95,1.33) .. controls (1.03,.82) and (1.14,-.46) .. (1.95,-.75)
+    (3.35,1.33) .. controls (4.27,.82) and (4.16,-.46) .. (3.35,-.75);
+ \end{scope}
+\end{tikzpicture}
+\caption{Changing the two connecting leaves. Each solid labelled
+segment is a list of vertices; the outer forks represent the trees.
+The three dashed edges on the left are replaced by the three on
+the right. Crossings without a dot are not vertices.}
+\label{fig:switch}
+\end{figure}
+
+\heading{Address weights.}
+Put \(A=r-1\). Fix the input \(X\) before conditioning
+on acceptance. Over the choices of arms and cuts, a given
+unordered pair of labels has the following upper bounds,
+up to an absolute factor, on its probability of occurring as
+a changed edge in a valid switch in a specified gadget:
+\[
+\begin{array}{l|cc}
+ \text{role}&\text{removed}&\text{inserted}\\ \hline
+ \text{connecting chain}&1/Q&1/(A^2Q^2)\\
+ \text{left arm}&1/(AQ)&1/(AQ^2)\\
+ \text{right arm}&1/(AQ)&1/(AQ^2).
+\end{array}
+\]
+For a removal the address specifies the cut position and, on an arm,
+the chosen arm. For the new connecting chain it specifies two arms
+and both cuts, so use \eqref{eq:rho}. For a new arm it specifies the chosen arm, its cut
+and the cut of the old connecting chain. Membership in the original
+lists fixes the roles of the vertices.
+
+For example, for the removed connecting edge \(e\), its expected
+\(X\)-weight on accepted pairs is at most \(1/(\rho Q)\), by
+summing the first bound against the query weights at each \(X\)
+\emph{before} conditioning and dividing by \(\rho\). By symmetry
+the mean \(Y\)-weight is \(O(1/(\rho A^2 Q^2))\).
+Cauchy-Schwarz gives
+\[
+        \E\sqrt{p_X(e)p_Y(e)}=O\left(\frac{1}{\rho A Q^{3/2}}\right).
+\]
+Every row of the table has the same product, so the same bound
+holds on each of the twelve changed edges. Pointwise bounds after
+conditioning would be invalid: a list of minimum length admits
+only one cut. Equations~\eqref{eq:overlap} and \eqref{eq:rho}
+give mean change \(O(1/(n\sqrt K))\) per query, proving the
+quantum bound.
+
+\heading{Classical matrix bound.}
+Use two complete binary trees with \(r\) leaves each for
+the largest power of two \(r\le n/8\). Connect a uniform pair of
+opposite leaves by a single edge. The route of length
+\(2\log_2 r+1\le K\) before extension identifies the edge. Even supplying
+the trees for free leaves a uniform search among \(r^2\) positions.
+Following the all-miss transcript for each fixed random tape
+bounds success by \((T+1)/r^2\) after \(T\) queries.
+
+\subsection{When the path uses a constant fraction of the vertices}
+
+For \(K>n/64\) use only a path on \(K+1\) fixed vertices with
+specified ends and isolated padding. The task is to recover its order.
+
+\heading{Matrix.}
+Permute the \(K-1\) internal labels uniformly. Choose uniformly
+two nonadjacent path edges and reverse the segment between
+the cuts, including the two inner endpoints. This is a symmetric
+involution with a different answer. A fixed edge is removed with
+probability \(O(1/K)\). A fixed nonedge is inserted with probability
+\(O(1/K^2)\): the two labels specify the two cuts up to a constant
+number of choices. Apply \eqref{eq:overlap} to the two removals
+and two insertions, pairing each removal with its inverse insertion.
+This costs \(\Omega(K^{3/2})=\Omega(n\sqrt K)\) quantum queries.
+
+A deterministic classical algorithm need never repeat an unordered
+pair. Its transcripts of at most \(T\) answers, padded by zeros
+after stopping, have at most \(K\) ones. They are distinct at
+distinct leaves, and each leaf is correct for at most one permutation.
+For \(T\ge K\) there are at most
+\(\sum_{j=0}^K\binom Tj\le(eT/K)^K\) such strings. For
+\(T=\lfloor cK^2\rfloor\) with a sufficiently small absolute \(c>0\),
+this is \(o((K-1)!)\) by Stirling's formula. Averaging over the
+random tape proves the \(\Omega(n^2)\) bound.
+
+\heading{Packed lists and reciprocal slots.}
+Divide the path into \(m=\lfloor K/3\rfloor\) three-edge
+pieces and a fixed remainder. In each piece an independent fair
+bit swaps its two internal labels. The middle edge stays fixed;
+the other two edges occupy one variable port at each of the
+four vertices. At a shared endpoint use separate ports for the
+two pieces. Packed queries therefore cost constantly many bit
+queries. For slots, hide each bit at a uniform location in a
+bank of \(b=\lfloor D/2\rfloor\) slots as before, using that same
+location at the four variable ports. Use separate banks at shared
+endpoints, and a fixed slot in the other bank for the middle edge
+at internal vertices. Reverse addresses are then determined by
+the same lookup.
+
+The output reveals every bit. Flip a uniform bit, moving its
+location uniformly to a different position if \(b>1\).
+This symmetric pair gives mean weights on the old address at most
+\(1/m\) and \(1/(m(b-1))\) for the two inputs when \(b>1\);
+the new address exchanges them. For packed lists or \(b=1\)
+the single changed address has both means at most \(1/m\).
+Thus \eqref{eq:overlap} gives \(\Omega(m\sqrt b)\) queries,
+taking \(b=1\) for packed lists. Classically, if any bit is
+unseen, conditional success is at most one half. Success \(2/3\)
+therefore requires at least \(m/3\) distinct bits in expectation.
+The first-hit bound above gives \(\Omega(mb)\) queries. As
+\(m=\Theta(n)\), this completes \thmref{thm:hard}.

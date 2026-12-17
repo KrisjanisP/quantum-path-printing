@@ -1,0 +1,56 @@
+import PathPrinting.ArborWordSuite
+open PathPrinting Forest Arbor CutPlan Physical.Ingress
+
+-- Use a symbolic width for the large example. Reading a field does not
+-- require enumerating all the bits of a padded machine state.
+def deskTest (N : ℕ) (v : Fin N) (ha : 0+22 ≤ Nat.clog 2 N) : Bool :=
+  let c := deskPocket N 0 v (by rw [Fintype.card_fin]; exact ha) 1
+    ⟨by rw [Fintype.card_fin]; have := Fin.pos v; omega,0,rfl⟩
+  let x : Desk (Fin N) 1 2 := (⟨0,Nat.zero_lt_succ _⟩,none)
+  match c.get (c.put x) with
+  | some (i,none) => i.val == 0
+  | _ => false
+
+def clipTest (w : ℕ) (m : Balance (Fin 2)) (spent : ℕ) (result : Option Bool) : Bool :=
+  let b := numberedSetup (0 : Fin 2) 1 (by rw [Fintype.card_fin]; decide)
+  let p := Dialogue.Stepper.mark (r := runPanel b (seats 2 1) 0) (.reserve w) true
+  let q := p.clip m
+  match q.step q.start with
+  | .ask (.reserve k) next =>
+    k == spent && match q.step (next ()) with
+    | .halt r => r == result
+    | _ => false
+  | _ => false
+
+def sweepTest (k n : ℕ) : Bool :=
+  let a := fun i : Fin 3 => k.testBit i.val
+  let x := fun i : Fin 3 => n.testBit i.val
+  let y := AddressReset.sweep a x
+  let z := AddressReset.sweep a y
+  (List.finRange 3).all fun i => y i == (x i ^^ a i) && z i == x i
+
+#eval show IO Unit from do
+  let c := Pocket.fin 3 2 (by decide)
+  let s := Pocket.wire 3 2 (by decide)
+  let v := scaleSlotPocket (2^20) (by decide) (by rw [Nat.clog_pow 2 20 (by decide)])
+  let b := DeskCodec.bufferPocket 3
+  let a := Buffer.ofList [true,false,true] (b := 3) (by decide)
+  let cases := [
+    ("empty field", ((Pocket.fin 0 0 (by decide)).get (fun _ => false)).isNone),
+    ("last legal value", (c.get (c.put 2)).map Fin.val == some 2),
+    ("unused word", (c.get (fun _ => true)).isNone),
+    ("diagonal", (s.get (fun _ => false)).isNone),
+    ("off diagonal", (s.get (fun i => i.val == 0)).isSome),
+    ("dyadic", ((v.get (v.put ⟨64,by decide,6,rfl⟩)).map ScaleSlot.val) == some 64),
+    ("payload", (b.get (b.put a)).map Buffer.bytes == some [true,false,true]),
+    ("desk", deskTest (2^22) ⟨0,by decide⟩ (by rw [Nat.clog_pow 2 22 (by decide)])),
+    ("zero price", clipTest 0 0 0 (some true)),
+    ("exact cap", clipTest 7 7 7 (some true)),
+    ("overrun", clipTest 8 7 7 none),
+    ("zero balance", clipTest 1 0 0 none)]
+  for (name,ok) in cases do
+    unless ok do throw (IO.userError s!"FAILED: {name}")
+  for k in [:8] do
+    for n in [:8] do
+      unless sweepTest k n do throw (IO.userError s!"FAILED sweep: {k} {n}")
+  IO.println s!"Passed {cases.length} station cases and 64 three-bit address sweeps."

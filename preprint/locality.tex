@@ -1,0 +1,325 @@
+\section{A walk that knows when to stop}\label{sec:local}
+
+A measurement between two vertices will serve three purposes:
+estimating resistance, sampling an edge and testing connectivity
+when a short connecting path is guaranteed in the positive case.
+The last use is particularly important after deleting edges.
+The resulting graph may have two very large components, even
+when the question being asked concerns a short piece of a path.
+
+\subsection{Electrical notation}
+
+Orient each edge once for bookkeeping. For a function \(f\) on
+vertices let \(\nabla f(uv)=f(u)-f(v)\). On a subgraph \(D\)
+define the energy and the capacity-weighted squared norm by
+\[
+   \energy_D(f)=\sum_{uv\in E(D)}(f(u)-f(v))^2,\qquad
+   \norm f_c^2=\sum_{v}c_v f(v)^2 .
+\]
+The capacities always refer to the original graph. Missing edges
+leave empty slots. We keep all vertices, so deleting a vertex means
+removing its incident edges.
+
+For connected distinct \(a,b\), a unit flow has net outflow one at
+\(a\), minus one at \(b\), and zero elsewhere. The unique unit flow
+\(F\) minimizing \(\sum_e F_e^2\) is orthogonal to every circulation
+(a flow of zero net outflow everywhere), since we can add any
+multiple of a circulation without changing the demands. Let \(B_D\)
+have column \(\mathbf e_u-\mathbf e_v\) for the oriented edge \(uv\),
+where \(\mathbf e_u\) denotes a unit coordinate vector.
+Then \(B_D F\) lists net outflows and \(B_D^\top f=\nabla f\).
+Since \((\ker B_D)^\perp=\operatorname{im}B_D^\top\), we have
+\(F=\nabla u\) and \(B_D B_D^\top u=\mathbf e_a-\mathbf e_b\).
+Thus \(u\) is harmonic away from the terminals:
+at a nonisolated interior vertex it is the average of its neighbors.
+Summation by parts gives
+\(\langle F,\nabla f\rangle=\langle B_D F,f\rangle=f(a)-f(b)\),
+so \(u(a)-u(b)=R_D(a,b)\). Orienting nonzero currents downhill
+gives an acyclic flow; successively extracting paths shows that
+\(\abs{F_e}\le1\).
+
+Minimizing energy with \(f(a)=1,f(b)=0\) gives the unit-voltage
+function. Its energy is \(1/R_D(a,b)\), by Cauchy-Schwarz against
+\(F\), with equality by rescaling \(u\). For disconnected terminals
+use constants on their components, of energy zero. We set
+\(R_D(a,a)=0\). Restricting available edges cannot decrease resistance.
+Sending the unit along a path shows \(R_D\le\dist_D\).
+
+For \(v\) in the component of \(a,b\), the voltage coordinate is
+\begin{equation}\label{eq:coordinate}
+   g_{ab}(v)=u(a)-u(v)
+    =\frac{R_D(a,b)+R_D(a,v)-R_D(b,v)}{2}.
+\end{equation}
+Indeed unit electrical flows add when their demands add, by the
+gradient characterization. Expand the squared norm of the
+difference of the \(a,b\) and \(a,v\) flows, and use summation
+by parts for the cross term. The maximum principle puts \(u(v)\)
+between \(u(a)\) and \(u(b)\), proving the resistance triangle inequality.
+It follows from harmonic averaging: an interior extremum propagates
+until it reaches a boundary vertex.
+
+\subsection{Two readings}
+
+Take a power of two \(h\ge1\), the resistance scale of interest.
+The walk acts on the \(c_v\) graph slots and \(hc_v\) extra
+slots at each vertex \(v\).
+One step reflects amplitudes locally at each vertex, then exchanges
+the two ends of each retained edge with a sign change. Two special
+extra slots at \(a,b\) are fixed by the exchange. We start in
+either their normalized difference or their normalized sum.
+For a power of two \(J\ge2\), called the clock, the circuit adds
+walk amplitudes over a geometric distribution of times of mean
+\(J-1\). In detail, let \(U\) denote one step, \(w_\pm\) the
+two starting states and \(z=1-1/J\). The circuit prepares a time
+register, walks for the indicated number of steps and reverses the
+time preparation. A \emph{reading} is the probability of measuring
+zero in that register, ideally
+\[
+        P_J^\pm=\left\|\sum_{j\ge0}(1-z)z^j U^j w_\pm\right\|^2 .
+\]
+This adds amplitudes before squaring. For an edge sample measure
+the graph slot too; return null if the time test fails or the
+slot does not represent a retained edge.
+At large clocks only the part fixed by the walk survives. For the
+difference this part encodes a current from \(a\) to \(b\). For the
+sum it vanishes: there is no way to send current out of both
+terminals with no sink. The residual sum reading bounds the error
+in the difference reading even before the limiting regime.
+
+\begin{lemma}[Local measurement]\label{lem:read}
+Let \(D\) be any subgraph selected by a reversible edge predicate
+taking polylogarithmic time and logarithmic quantum scratch. Put
+\(z=1-1/J\), \(\tau=(1-z)^2/z\), \(\lambda=2/h\). For distinct
+terminals the ideal readings satisfy
+\begin{gather}
+  0\le P_J^- - p_h(D;a,b)\le P_J^+,\qquad
+  p_h(D;a,b)=\frac{h}{h+R_D(a,b)},\label{eq:signal}\\
+  P_J^+=\min_f
+    \frac{\energy_D(f)+\tau\norm f_c^2+
+            \lambda\bigl((1-f(a))^2+(1-f(b))^2\bigr)}{2\lambda}.
+   \label{eq:variational}
+\end{gather}
+In \eqref{eq:signal} take \(p_h=0\) for disconnection.
+For connected terminals, the difference experiment yields an edge
+or a null symbol. For every set of these outcomes, including sets
+containing null, its probability differs by at most \(2\sqrt{P_J^+}\)
+from that assigned by the law
+\begin{equation}\label{eq:flow}
+    \Pr[e]=\frac{h F_e^2}{(h+R_D(a,b))^2}\quad(e\in D),
+    \qquad\text{remaining probability on a null symbol.}
+\end{equation}
+Here \(F\) is the electrical unit flow in \(D\). There is no
+conditioning on a successful experiment. For polynomial \(h,J\)
+the circuit can achieve any fixed inverse-polynomial additional
+error in \(\soft(J)\) time and \(O(\log n)\) bits and qubits,
+apart from the description of the predicate.
+\end{lemma}
+
+The proof in \appref{app:walk} computes a two-by-two block of a
+matrix inverse. It also gives a finite-gate implementation, including
+the geometric distribution. Earlier flow-state and resistance
+algorithms include \cite{piddock2019quantum,apers2022elfs,ito2018approximate}.
+In particular Apers, Roland and Zhang~\cite[Theorem~1.3 and
+Corollary~4.7]{apers2026elfs} give resistance estimates with inverse
+linear precision dependence using a supplied bound on escape time
+or a matrix cost parameter. Here we only require inverse-polylogarithmic
+additive accuracy in \(p_h\). The useful feature is the observable
+error bound, including when a deletion disconnects the terminals.
+
+\heading{How the measurement is used.}
+Choose a tolerance \(0<\theta\le 1/100\) with \(1/\theta\)
+polylogarithmic. Double \(J\) starting at two until the empirical
+plus reading is at most \(\theta/2\), estimating it to error at
+most \(\theta/4\). Independent trials and the bounded-variable
+tail bound take \(O(\theta^{-2}\log n)\) repetitions per estimate
+for any desired inverse-polynomial failure probability. We can
+absorb finite circuit error in these tolerances by leaving a
+constant fraction of the allowed error for it. We stop with
+\(P_J^+\le\theta\), and certainly stop if \(P_J^+\le\theta/4\),
+on accurate estimates. A fresh minus estimate to error \(\theta\)
+then estimates \(p_h\) to \(2\theta\).
+
+A \emph{profile} for a probe is a function \(f:V\to[0,1]\)
+equal to one at its two terminals. Its mass is \(\norm f_c^2\).
+Inserting it in \eqref{eq:variational} gives
+\begin{equation}\label{eq:profile}
+      P_J^+\le \frac h4\left(\energy_D(f)+\frac{2\norm f_c^2}{J^2}\right).
+\end{equation}
+If \(\energy_D(f)\le\theta/(4h)\), doubling therefore takes
+\(\soft(\sqrt{h\norm f_c^2})\) total time. The algorithm never
+constructs the profile. For terminals in the original component
+of \(s\), its indicator always gives the bound \(\soft(\sqrt{hW})\).
+
+We use three simple conventions.
+\begin{enumerate}
+\item A comparison at scale \(h\) returns \(\smallR\) for an
+estimated \(p_h\) above \(5/12\) and \(\largeR\) otherwise. With
+error below \(1/24\), \(\smallR\) implies \(R_D\le 2h\), and
+\(\largeR\) implies \(R_D>h\). Thus a path of length at most \(h\)
+forces \(\smallR\), while disconnection forces \(\largeR\).
+Equal terminals are handled without a walk.
+\item On a connected pair, double \(h\) from one until the estimated
+\(p_h\) is at least \(1/2\). With the same accuracy, the returned
+scale satisfies
+\begin{equation}\label{eq:scale}
+      \tfrac12\max(1,R_D)\le h\le4\max(1,R_D).
+\end{equation}
+The first power of two at least \(2\max(1,R_D)\) suffices.
+\item If \(R_D\le h\), clamp the estimate to \([1/2,1]\).
+The map \(p\mapsto 1/p-1\) then estimates \(R_D/h\) with at
+most four times the original error.
+\end{enumerate}
+
+\subsection{One clock pays for many questions}
+
+After sampling a proposed edge, we may need to ask about its endpoints.
+It would be dangerous to start an open-ended search at an arbitrary
+sampled vertex. Instead we reuse the clock of the original terminals.
+
+\begin{lemma}[Reusing a clock]\label{lem:reuse}
+Suppose the plus reading for \(x,y\) in \(G\) at scale \(H\)
+and clock \(J\) is at most \(\theta\le1/100\).
+There is a function \(q:V\to[0,1]\), equal to one throughout
+the ball of graph radius \(H\) around \(x\), with
+\begin{equation}\label{eq:budget}
+    \energy_G(q)\le16\theta/H,\qquad
+    \norm q_c^2\le16\theta J^2/H .
+\end{equation}
+At that same clock, every probe in a deletion subgraph, at a scale
+at most \(H\) and with both ends in the ball, has plus reading at
+most \(4\theta\).
+\end{lemma}
+\begin{proof}
+Clip the minimizer \(f\) of \eqref{eq:variational} to \([0,1]\);
+this cannot increase any term. Then
+\(f(x)\ge1-\sqrt{2\theta}\) and
+\(\energy_G(f)+\tau\norm f_c^2\le4\theta/H\).
+Along a path of \(j\) edges its change is at most
+\(\sqrt{j\energy_G(f)}\) by Cauchy-Schwarz. Thus \(q=\min(1,2f)\)
+equals one on the ball. Its energy plus \(\tau\) times its mass
+is at most \(16\theta/H\). Use \(\tau\ge1/J^2\) for
+\eqref{eq:budget} and insert \(q\) in \eqref{eq:variational}
+for the last assertion. Deletions can only reduce its energy.
+\end{proof}
+
+Thus we can fix any inverse-polylogarithmic accuracy \(\eps\)
+and take \(\theta\) a sufficiently small multiple of \(\eps^2\).
+Both the resistance readings and the unconditional edge law have
+error at most \(\eps\) on the ball, using fresh experiments at
+the chosen clock. Outside the ball a probe still has the same
+time bound. When we use this observation we prove soundness even
+with arbitrary answers there.
+
+\subsection{Simultaneous profiles along a path}
+
+The next lemma explains why recursive calls do not all pay for
+the original graph. A lower bound on resistance distance along a
+path is enough, even when removing a path edge leaves the graph
+connected. Intervals below are disjoint in edges; they may share
+endpoints.
+
+\begin{lemma}[Locality along a path]\label{lem:profiles}
+Fix a simple path \(P\) in the terminal component. Suppose
+\(R(x,y)\ge\gamma |P[x,y]|\) for all its subpaths, with
+\(0<\gamma\le1\). Let \(U\ge1,\ 0<\sigma\le1\), with
+\(U,\gamma^{-1},\sigma^{-1}\) polylogarithmic in \(n\).
+Each nonempty interval \(I=P[x,y]\) of length \(\ell\) admits
+a function \(f_I:V\to[0,1]\), zero outside the component, such that
+\begin{align*}
+ f_I(v)&=1\quad\text{if }\dist_G(x,v)\le U\ell,
+ & \energy_G(f_I)&\le \sigma/(U\ell),\\
+ \sum_{I\in\mathcal D} f_I(v)^2&=\soft(1)\quad\text{for every }v,
+ &\sum_{I\in\mathcal D}\norm{f_I}_c^2&=\soft(W)
+\end{align*}
+for every collection \(\mathcal D\) of disjoint intervals.
+More precisely, the pointwise sum of squares is at most
+\(O(U\log(2n)/(\sigma\gamma^2))\), with an absolute constant.
+\end{lemma}
+
+\begin{proof}
+We first make a function that is one at \(x\), has little energy
+and vanishes at distant \emph{path} positions. Then we extend
+all the path functions by the same linear map.
+
+Choose an integer \(A\ge64/\gamma\) to be fixed below. On each
+side of \(x\), group positions at path distances in \([r,2r)\)
+for \(r=A\ell,2A\ell,4A\ell,\ldots\). Split each group into
+\(O(1/\gamma)\) consecutive pieces of diameter at most \(\gamma r/16\).
+For a representative \(z\) in each piece, take unit voltage between
+\(x\) and \(z\), with value one at \(x\). Its energy is at most
+\(1/(\gamma r)\); it is at most \(1/4\) on the piece by the path
+inequality used in \lemref{lem:reuse}. Map values below \(1/4\)
+to zero and above \(3/4\) to one, linearly in between. This
+multiplies energy by at most four.
+
+Take the minimum of these functions, or one on the component if
+there are none. Each edge difference of a minimum is bounded in
+absolute value by the largest individual difference, so energies
+add as an upper bound. Summing over the groups gives energy
+\(O(1/(\gamma^2 A\ell))\). On the path the function equals one
+at \(x\) and is supported at distance less than \(A\ell\) from it.
+
+Keep its values on \emph{all} of \(P\) and minimize energy off
+the path. This harmonic extension is linear by the harmonic equations
+and uniqueness, and positive by the maximum principle. In a family
+of disjoint intervals of lengths in \([b,2b)\), at most \(O(A)\)
+of the path supports meet any one path vertex: their starts are
+spaced at least \(b\) apart. Hence the sum of extended functions is
+at most \(O(A)\) everywhere. This is the step that controls overlap
+off the path.
+
+Finally take \(A\) a sufficiently large multiple of
+\(U/(\sigma\gamma^2)\). The path inequality now gives value at
+least \(1/2\) everywhere in the required graph ball. Clip again
+by \(z\mapsto\min(1,2z)\), costing at most four in energy and
+squared mass. Sum over dyadic length classes, using that squaring
+a number in \([0,1]\) can only decrease it. This proves the
+pointwise bound and, by weighting it by \(c_v\), the mass bound.
+\end{proof}
+
+\heading{Accounting rule.}
+In a call on \(I\) we may use a prescribed polylogarithmic number of
+probes involving terminals within \(U\ell\) of its start, at scales
+at most \(U\ell\), even in different deletion subgraphs. Taking
+\(\sigma\) sufficiently small in \lemref{lem:profiles} pays for
+the call in \(\soft(\sqrt{\ell m_I})\) time, \(m_I=\norm{f_I}_c^2\).
+This includes finding the scale and the clock. At a recursion depth
+with disjoint intervals the total is \(\soft(\sqrt{Wd})\).
+A polylogarithmic number of depths preserves this bound. Later
+we use the stronger pointwise estimate, both for repeating a whole
+subcomputation and for examining a path inside a block.
+
+\heading{Error convention.}
+At any fixed desired confidence we cap each computation at a
+polynomial number of operations. The algorithms below specify how
+to impose the sharper time and space caps of the theorems.
+Choose the inverse-polynomial statistical error per estimate small
+enough to sum over all actual estimates. Equivalently, analyze an
+experiment that replaces an inaccurate empirical estimate by the
+true reading whenever it exceeds its statistical tolerance. Up to
+the first replacement this is the original experiment. Conditional
+on the preceding history the estimate uses fresh independent trials,
+so the probability of any replacement can be made arbitrarily
+small inverse polynomial. This convention does \emph{not} replace
+edge samples by ideal ones. Their additive error in
+\eqref{eq:flow} is included in each sampling argument.
+
+All time caps can be implemented with logarithmic-bit counters.
+More precisely, for a bound \(\soft(X)\) take an upper envelope
+\(C X\lceil\log_2(2n)\rceil^b\) rounded up, with fixed \(C,b\)
+dominating the estimates in the proof. Charge each elementary
+step one tick, reserving a further logarithmic factor in actual
+time for the counter updates. A nested cap uses the same convention,
+with any inner accounting charged to the outer computation.
+A single running count suffices: store absolute deadlines on
+the recursion stack and compare with the earliest active one.
+For example, enforce \(h\le n^2,\ J\le n^4\) for sufficiently
+large \(n\): the largest needed scale is \(\soft(n)\), and a
+constant profile on all vertices in \eqref{eq:profile} suffices
+by \(J=\soft(n^2)\) even at the scale ceiling.
+One may take the statistical failure exponent larger than \(a+10\)
+for sufficiently large \(n\), since even the hard total time is
+\(O(n^2)\) for fixed parameters and sufficiently large \(n\).
+Fixed smaller input sizes can be handled directly by increasing
+the constants. All probes are serial, with their scratch reclaimed
+between probes.

@@ -1,0 +1,195 @@
+\section{The two-terminal circuit}\label{app:walk}
+
+This appendix proves \lemref{lem:read}. We first specify the walk,
+then derive the readings and the sampling law, and finally implement
+the average over times with a finite gate set. All matrices describing
+the walk can be taken real.
+
+\subsection{Slots, auxiliary states and reflections}
+
+Use the slot model of \secref{sec:intro}. The two terminals are
+\(a,b\), the filtered graph is \(D\), and \(C=\diag(c_v)\).
+At vertex \(v\) take two disjoint sets of basis states: the
+\(c_v\) graph slots and \(c_v h\) auxiliary slots. Define the
+unit vector
+\[
+ b_v=\frac{1}{\sqrt{2c_v}}\sum_{i=1}^{c_v}\ket{v,0,i}
+       +\frac{1}{\sqrt{2c_vh}}\sum_{i=1}^{c_vh}\ket{v,1,i}.
+\]
+The isometry \(V\) sends vertex basis vectors to the \(b_v\).
+Let \(S,T\) be the first auxiliary slots at \(a,b\), respectively.
+For each retained edge with reciprocal slot addresses \(p,q\),
+use the normalized difference \((\ket p-\ket q)/\sqrt2\), in the
+orientation chosen for flows. These edge vectors together with \(S,T\)
+are an orthonormal basis of a subspace \(\mathcal A\).
+With \(\Pi_{\mathcal A}\) its orthogonal projection, put
+\[
+      U=(2\Pi_{\mathcal A}-I)(I-2VV^*).
+\]
+The first factor fixes the two special slots, acts by negative
+swap on each retained pair and negates every other used basis
+state. The second negates the component along each \(b_v\).
+Empty graph slots are included in \(b_v\). Only unused bit strings
+outside the indicated index ranges are decoupled from the walk.
+
+Write \(L_D\) for the graph Laplacian, so that
+\(f^\top L_D f=\energy_D(f)\), and let \(E\) be the two-column
+matrix of vertex vectors at \(a,b\). Put \(\Pi=EE^\top\). The
+columns of \(B=V^*|_{\mathcal A}\) in the indicated basis are
+\(C^{-1/2}(\mathbf e_u-\mathbf e_v)/2\) for edges \(uv\),
+and the columns of \(C^{-1/2}E\sqrt{\lambda}/2\) for the two
+special slots. Consequently
+\begin{equation}\label{eq:discriminant}
+ BB^*=\tfrac14 C^{-1/2}(L_D+\lambda\Pi)C^{-1/2},
+ \qquad \lambda=2/h.
+\end{equation}
+The dependence on degree is a row scaling, common to graph and
+auxiliary slots. The scaling is fixed under all filters.
+
+\subsection{The terminal inverse}
+
+For \(z=1-1/J\) define the geometric average and starting vectors
+\[
+   G_J=(1-z)(I-zU)^{-1}
+       =\sum_{j\ge0}(1-z)z^j U^j,\qquad
+   w_\pm=(S\pm T)/\sqrt2 .
+\]
+The readings are \(P_J^\pm=\norm{G_J w_\pm}^2\): we square the
+norm \emph{after} adding the amplitudes. On an eigenvector of \(U\)
+of phase \(\phi\), \(G_J^*G_J\) has eigenvalue
+\[
+          \frac{(1-z)^2}{(1-z)^2+2z(1-\cos\phi)}.
+\]
+It decreases to the indicator of phase zero as \(J\) increases.
+Write \(U=R_1R_2\) for the two reflections above. For
+\(v\in\mathcal A\), \(R_1v=v\), so
+\[
+  \tfrac12(U+U^*)v=\tfrac12(R_1+I)R_2v
+       =\Pi_{\mathcal A}(I-2VV^*)v=(I-2B^*B)v.
+\]
+Thus \((U+U^*)/2\) preserves \(\mathcal A\). Substituting
+\(2B^*B\) for \(1-\cos\phi\) in the spectral formula shows that
+\(G_J^*G_J\) restricted to \(\mathcal A\) is
+\((I+4B^*B/\tau)^{-1}\), with \(\tau=(1-z)^2/z\).
+Use
+\[
+  (I+tB^*B)^{-1}=I-B^*(t^{-1}I+BB^*)^{-1}B
+\]
+and \eqref{eq:discriminant}. The block on \(S,T\) is
+\begin{equation}\label{eq:terminal-block}
+   I_2-\lambda E^\top (L_D+\lambda\Pi+\tau C)^{-1} E .
+\end{equation}
+Evaluating on the normalized sum and completing the square gives
+exactly \eqref{eq:variational}.
+
+Restrict to the component or components containing \(a,b\).
+Here \(K_0=L_D+\lambda\Pi\) is positive definite: a vector of zero
+energy would be constant on each component and zero at its pin.
+Both \(K_0^{-1}\) and \((K_0+\tau C)^{-1}\) are entrywise nonnegative.
+For a nonnegative right side, consider a negative minimum of the
+solution. The Laplacian term there is nonpositive, and is strictly
+negative if any neighbor has larger value. A positive diagonal
+penalty also gives a strictly negative term. Thus a minimum must
+propagate to every neighbor until it reaches a pin, where the
+penalty gives a contradiction.
+The identity
+\[
+    K_0^{-1}-(K_0+\tau C)^{-1}
+       =K_0^{-1}\tau C(K_0+\tau C)^{-1}
+\]
+therefore makes the change in \eqref{eq:terminal-block} from its
+limit entrywise nonnegative. Its quadratic form on the difference
+is no larger than on the sum. Both changes are nonnegative by
+the eigenvalue formula.
+
+To find the limit, minimize the energy over all but the two
+terminal potentials. For a connected pair the reduced Laplacian is
+\(\frac{1}{R_D(a,b)}\left(\begin{smallmatrix}1&-1\\-1&1\end{smallmatrix}\right)\);
+this follows by scaling the unit voltage. Writing \(L_{\rm red}\)
+for this two-by-two matrix, elimination gives
+\(E^\top K_0^{-1}E=(L_{\rm red}+\lambda I_2)^{-1}\).
+For disconnected terminals the reduced Laplacian is zero. In either
+case \eqref{eq:terminal-block} at \(\tau=0\) has eigenvalues zero
+on the sum and \(p_h(D;a,b)\) on the difference. This proves
+\eqref{eq:signal}.
+
+\subsection{An unconditional edge sample}
+
+Let \(Q\) be the phase-zero projection of \(U\).
+For a connected pair, in \(\mathcal A\) identify edge coordinates
+with flows. The phase-zero vectors in this space are \(\ker B\),
+by the expression for \((U+U^*)/2\). This self-adjoint operator
+preserves \(\mathcal A\), so its projection onto eigenvalue one,
+which is \(Q\), preserves \(\mathcal A\) too.
+The vector \(\sqrt h\,w_- -F\) belongs to this kernel by current
+conservation. The other directions are circulations on the edges:
+the two pin coefficients of any kernel vector must sum to zero,
+and subtracting a multiple of the displayed vector removes both.
+Since \(F\) is orthogonal to circulations,
+\[
+     Qw_-=\frac{\sqrt h}{h+R_D(a,b)}
+                     \bigl(\sqrt h\,w_- - F\bigr).
+\]
+Measuring either slot of an edge in this subnormalized vector gives,
+in total, the probability in \eqref{eq:flow}. Since \(G_JQ=Q\),
+\[
+    \norm{G_Jw_- -Qw_-}^2
+          =P_J^- - p_h(D;a,b)\le P_J^+ .
+\]
+For vectors of norm at most one, a projection event changes in
+squared norm by at most twice their distance. We report an edge
+only on success of the circuit below and a valid retained slot;
+all other outcomes are null. The same event bound applies to
+sets containing the null symbol by complementation.
+
+\subsection{A finite gate set and logarithmic scratch}
+
+Use reversible Boolean gates, Hadamards, sign flips and their
+single-control versions. The set is finite; multiple controls
+use a reversible AND and its inverse. Each controlled XOR query
+can also be implemented with two ordinary queries using a temporary
+answer. Compute the local capacity, prepare \(b_v\) by a Hadamard
+on the branch bit and the required number of Hadamards on an index
+starting at zero, and erase the capacity. Conjugating the sign of
+the initial local state implements \(I-2VV^*\). For the other
+reflection compute the reciprocal address conditionally on retention,
+swap registers and clear the old address by the reverse computation
+at the new one. The filter is symmetric. Invalid states are never
+queried outside the oracle domain: redirect unused queries to a
+valid address and ignore their answers. A fair superposition
+of the two special slots, with the appropriate sign, prepares
+\(w_\pm\). Each step takes \(\soft(1)\) time and logarithmic scratch.
+
+It remains to implement a circuit whose block from all-zero
+ancillas back to all-zero ancillas is \(G_J\) to inverse-polynomial
+operator-norm error. Condition the geometric distribution on
+\(j<2^k\), for the first \(2^k\ge cJ\log(2n)\). This changes the
+average by at most \(2z^{2^k}\), as small as needed for a suitable
+constant \(c\). In the conditional law the binary digits of \(j\)
+are independent: its normalization is
+\(\prod_{i<k}(1+z^{2^i})\). Thus the truncated average factors as
+\[
+      \prod_{i=0}^{k-1}
+        \left((1-p_i)I+p_i U^{2^i}\right),
+      \qquad p_i=\frac{z^{2^i}}{1+z^{2^i}} .
+\]
+Calculate a dyadic approximation for one \(p_i\) at a time by
+classical rounded squaring and division. On \([0,1]\) squaring
+magnifies error by at most two, and there are \(O(\log n)\)
+squarings. Hence \(O(\log n)\) bits including guard bits suffice.
+The operator error is at most twice the sum of the weight errors,
+by telescoping products of contractions.
+
+For each factor use Hadamards on a shared zero register to give
+a uniform binary integer. Compare it to the numerator of the
+dyadic weight on the corresponding grid, apply the indicated
+controlled walk power, undo the comparison, and undo the Hadamards.
+The zero-to-zero block is the desired mixture. Before reusing this
+register, XOR into a fresh flag whether it is nonzero. Control later
+factors and flags on all earlier flags being zero. A failed branch
+cannot reenter the success block. This realizes the product with
+one comparison register and \(k=O(\log n)\) flag bits. Measuring
+all the ancillas for zero gives the stated experiment. The sum
+of the controlled powers is \(2^k-1=\soft(J)\), including identity
+branches charged at their full cost. This completes the proof of
+\lemref{lem:read}.

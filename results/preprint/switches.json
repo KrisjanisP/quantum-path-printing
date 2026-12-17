@@ -1,0 +1,38 @@
+{
+  "status": "passed",
+  "results": {
+    "1": {
+      "inputs": 243,
+      "proposals_per_input": 24,
+      "draws": 5832,
+      "accepted": 576,
+      "acceptance": "8/81",
+      "max_arm_single_marginal": "1/2",
+      "max_arm_pair_marginal": "1/3",
+      "single_bound": "1",
+      "pair_bound": "1/2"
+    },
+    "2": {
+      "inputs": 3125,
+      "proposals_per_input": 171,
+      "draws": 534375,
+      "accepted": 29241,
+      "acceptance": "171/3125",
+      "max_arm_single_marginal": "7/19",
+      "max_arm_pair_marginal": "3/19",
+      "single_bound": "2/3",
+      "pair_bound": "2/9"
+    }
+  },
+  "command": "python3 -B src/switch_experiment.py",
+  "python": "3.14.10",
+  "source_sha256": "b820243af793ccc99ab736b009583a4f3728beb6743caf526f95e7319aa2336a",
+  "replay_sha256": "8afd9fed782ddc5dcae5cf685709bc8f29b88c3104ea4aa2e2f88ddf8c635e2f",
+  "conventions": {
+    "law": "Uniform bridge pairs with sum 6q, independent uniform arm lengths; independent bridge cuts and uniform four arm cuts with sum 6q. Condition on all complements.",
+    "symmetry": "Involution checked on canonical disjoint vertex lists, including inverse cut coordinates and both global sum constraints. Every decorated sample has equal weight because the occupied label count and all selection ranges are preserved.",
+    "marginals": "Before complement acceptance, bridge cuts are independent uniform; arm-cut single and pair probabilities are bounded by 2/(q+1) and 2/(q+1)^2, not necessarily the independent uniform bounds.",
+    "route": "Two copies in series with fixed equal-length intervening tree paths: route lengths agree because the sum of bridge vertex counts stays 6q.",
+    "limitations": "Exhaustive only for q=1,2 by lengths with one canonical labeling; no enumeration of all label injections or arm selections, no asymptotic proof, quantum simulation, or complexity test."
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "counts": {
+    "check_arbitrary_vertex_direction": 262,
+    "check_code_found": 128,
+    "check_decode_unique": 506,
+    "check_destination_reachable": 420,
+    "check_far_end_entry": 324,
+    "check_far_end_resume": 96,
+    "check_leaf_singleton": 144,
+    "check_printed_bfs_route": 12,
+    "check_resume_cut_starts_here": 132,
+    "check_returned_terminal": 12,
+    "check_uncoded_disjoint": 40,
+    "check_uncoded_second_half": 36,
+    "check_uncoded_skip": 196,
+    "check_uncoded_squared_shrink": 40,
+    "check_volume_logs_telescope": 128,
+    "checkpoint_nodes": 128,
+    "coded_nodes": 128,
+    "instances": 12,
+    "max_checkpoint_depth": 3,
+    "multi_uncoded_groups": 36,
+    "nodes": 336,
+    "off_route_vertices": 162,
+    "repeated_mask_levels": 12,
+    "singleton_nodes": 170,
+    "uncoded_nodes": 196,
+    "unequal_capacity_instances": 12
+  },
+  "examples": {
+    "multi_uncoded": {
+      "variant": 0,
+      "level": 1,
+      "volumes": [
+        705,
+        2
+      ],
+      "checkpoint_volume": 843
+    }
+  },
+  "failures": [],
+  "status": "passed",
+  "scope": "Finite deterministic exact classical tree oracles; not a proof or a quantum/time test.",
+  "command": "python3 -B src/direction_experiment.py",
+  "python": "3.14.10",
+  "source_sha256": "2e55819286754569531835585bbac41794ca6c790f1308623d0cf6354e1e2ead",
+  "replay_sha256": "047a2cf845a1c30fc448650d4b6418876b8491ada3488e397916156941d34c33",
+  "conventions": {
+    "hierarchy": "Hand-selected nested global edge masks, including off-route cuts, repeated levels and final singleton components; not hash-generated cuts or disabling.",
+    "codes": "Preselect precisely by exact-volume threshold; deterministic independent SHA-256 score list, finite 64-bit dyadic fractions, exact isolated buckets and C*=1; not an expander walk or majority-law test.",
+    "oracle": "Exact BFS/components and true terminal path for preselection, checking and child counts; ENTRY/RESUME recover using checkpoint predecessor and ancestor masks; far endpoints and working paths are discarded before descent. Python retains component sets and test bookkeeping, not a space implementation.",
+    "volumes": "Assigned positive power-of-two vertex capacities; log telescoping checked exactly by multiplying rational ratios.",
+    "limitations": "No randomized confidence, quantum operations, complexity, hash independence theorem, diameter/disable bounds or expander majority law is tested."
+  }
+}

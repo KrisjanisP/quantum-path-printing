@@ -1,0 +1,69 @@
+import PathPrinting.ArborScreen
+open PathPrinting PathPrinting.Forest PathPrinting.Forest.Screen PathPrinting.Blocks.Triad PathPrinting.SeedWalk
+
+abbrev PB := Array Bool
+abbrev PH := PB × Bool
+abbrev PR := Array (ZMod 2) × PB
+abbrev PV := PR × PB × PH
+abbrev PS := PH × PV × PH × PH
+
+def packB {n : Nat} (f : Fin n → Bool) : PB := (List.finRange n).map f |>.toArray
+def unpackB {n : Nat} (a : PB) : Fin n → Bool := fun i => a[i.val]!
+def packH {n : Nat} (h : Hear n) : PH := (packB h.1,h.2)
+def unpackH {n : Nat} (h : PH) : Hear n := (unpackB h.1,h.2)
+def packR {r : Nat} (v : RowStore r) : PR := ((List.finRange r).map v.1 |>.toArray, packB v.2)
+def unpackR {r : Nat} (v : PR) : RowStore r := (fun i => v.1[i.val]!,unpackB v.2)
+def pack {n a : Nat} (s : Store n a) : PS :=
+  (packH s.1, (packR s.2.1.1, packB s.2.1.2.1, packH s.2.1.2.2), packH s.2.2.1, packH s.2.2.2)
+def unpack {n a : Nat} (s : PS) : Store n a :=
+  (unpackH s.1, (unpackR s.2.1.1, unpackB s.2.1.2.1, unpackH s.2.1.2.2), unpackH s.2.2.1, unpackH s.2.2.2)
+
+def seedLow : Hash.Seed 4 := (fun i => if i.val == 3 then 1 else 0, fun _ => 0)
+def seedHigh : Hash.Seed 4 := (fun i => if i.val == 2 then 1 else 0, fun _ => 0)
+def program (seed : Hash.Seed 4) (threshold : Fin 17) : Fin (listSize 2 5) → List (Screen.Row 4) :=
+  fun i => if i.val == 0 then row seed 0 0 threshold else []
+def run (seed : Hash.Seed 4) (threshold : Fin 17) (skip : Option (PairWord 2)) (x y : IdWord 2) : Bool × Bool :=
+  let gates := lineup (n := 2) (a := 0) (program seed threshold) skip
+  let init := pack (start 2 0)
+  let v := (x,y)
+  let result := gates.foldl (fun s g => pack (Gate.act v g (unpack s))) init
+  let back := gates.reverse.foldl (fun s g => pack (Gate.act v g (unpack s))) result
+  (verdict (unpack result : Store 2 0), back == init)
+
+-- Seeds independently select a different coefficient from the two pair bits.
+-- For sorted (0,1), their hash values are 2 and 1, respectively.
+def emptyRows : Fin (listSize 2 5) → List (Screen.Row 4) := fun _ => []
+def runEmpty : Bool × Bool :=
+  let gates := lineup (n := 2) (a := 0) emptyRows none
+  let init := pack (start 2 0)
+  let v : IdWord 2 × IdWord 2 := (1,0)
+  let result := gates.foldl (fun s g => pack (Gate.act v g (unpack s))) init
+  let back := gates.reverse.foldl (fun s g => pack (Gate.act v g (unpack s))) result
+  (verdict (unpack result : Store 2 0), back == init)
+
+#eval show IO Unit from do
+  let cases : List (String × Bool) := [
+    ("pair code and asymmetric hashes", (sortedId 2 0 1).val == 2 &&
+      hashValue seedLow (edgeInput 2 (sortedId 2 0 1)) == 2 &&
+      hashValue seedHigh (edgeInput 2 (sortedId 2 0 1)) == 1),
+    ("low, forward", run seedLow 2 none 0 1 == (true,true)),
+    ("low, reverse", run seedLow 2 none 1 0 == (true,true)),
+    ("high, forward", run seedHigh 2 none 0 1 == (false,true)),
+    ("high, reverse", run seedHigh 2 none 1 0 == (false,true)),
+    ("present skip forward", run seedLow 2 (some 2) 0 1 == (false,true)),
+    ("present skip reverse", run seedLow 2 (some 2) 1 0 == (false,true)),
+    ("absent skip", run seedLow 2 (some 1) 0 1 == (true,true)),
+    ("threshold zero", run seedHigh 0 none 0 1 == (true,true)),
+    ("threshold full", run seedLow 16 none 0 1 == (false,true)),
+    ("equal endpoints 0", run seedHigh 2 none 0 0 == (false,true)),
+    ("equal endpoints 1 zero threshold", run seedHigh 0 none 1 1 == (true,true)),
+    ("equal endpoints skipped", run seedHigh 0 (some 3) 1 1 == (false,true)),
+    ("empty row filter", runEmpty == (true,true)),
+    ("empty guard", let g := guard (n := 2) (a := 0) (T := 0) (by decide) none
+      g.out (g.process (1,0)))]
+  for (name, ok) in cases do
+    unless ok do throw (IO.userError s!"FAILED: {name}")
+  IO.println s!"{cases.length} screen cases passed; all lineup cases reversed to the full initial packed store."
+
+#print axioms PathPrinting.Forest.Screen.lineup_run
+#print axioms PathPrinting.Forest.Screen.Gate.inv

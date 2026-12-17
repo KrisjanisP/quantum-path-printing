@@ -1,0 +1,105 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[width=157mm,top=23mm,bottom=25mm,footskip=11mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,tabularx,enumitem,needspace,placeins}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc,positioning}
+\usepackage{xurl}
+\usepackage[unicode,hidelinks,bookmarksnumbered,linktoc=all]{hyperref}
+\usepackage{bookmark}
+\hypersetup{pdftitle={Printing shortest paths with quantum walks and polylogarithmic space},
+  pdfsubject={Sequential quantum algorithms for undirected graphs}}
+\urlstyle{same}
+\raggedbottom
+\setlist{topsep=5pt,itemsep=3pt,parsep=1pt,leftmargin=*}
+\setlength{\emergencystretch}{1.1em}
+\setlength{\parindent}{1.22em}
+\setcounter{tocdepth}{1}
+\setcounter{secnumdepth}{2}
+\AddToHook{cmd/section/before}{\Needspace{10\baselineskip}}
+\AddToHook{cmd/subsection/before}{\Needspace{7\baselineskip}}
+\clubpenalty=8000
+\widowpenalty=8000
+\displaywidowpenalty=8000
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newcommand{\soft}{\widetilde O}
+\newcommand{\E}{\mathbb E}
+\newcommand{\R}{\mathbb R}
+\newcommand{\energy}{\mathcal E}
+\newcommand{\vol}{\mathcal V}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\dist}{\operatorname{dist}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\ket}[1]{\lvert #1\rangle}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\abs}[1]{\lvert #1\rvert}
+\newcommand{\smallR}{\textsc{small}}
+\newcommand{\largeR}{\textsc{large}}
+\newcommand{\WP}{Weso{\l}owski and Piddock}
+\newcommand{\op}[1]{\textsc{#1}}
+\newcommand{\thmref}[1]{Theorem~\ref{#1}}
+\newcommand{\lemref}[1]{Lemma~\ref{#1}}
+\newcommand{\secref}[1]{Section~\ref{#1}}
+\newcommand{\appref}[1]{Appendix~\ref{#1}}
+\newcommand{\heading}[1]{\par\medskip\noindent\textbf{#1}\enspace\ignorespaces}
+\newcommand{\paperTitle}{Printing shortest paths with quantum walks\\
+  and polylogarithmic space}
+\begin{document}
+\begin{center}
+  {\LARGE\bfseries \paperTitle\par}
+  \vspace{8pt}
+  {\small Research draft, 15 December 2026}
+\end{center}
+\begin{abstract}
+Given two connected vertices in a read-only graph, how quickly can
+a quantum algorithm write a shortest path from one to the other, in
+order, without reading its output back? On an undirected forest
+of \(n\) vertices, at unknown distance \(d\), we obtain sequential time
+\(\soft(\sqrt{nd})\) on bounded-degree adjacency lists and
+\(\soft(n\sqrt d)\) with individual adjacency bits, using
+\(O(\log n)\) bits and qubits in total. We save short descriptions
+of directions along the path and bound the cost of recovering the
+directions we omit. For \(16\log_2 n\le d\le n-1\) matching
+worst-case quantum query bounds hold up to logarithmic factors
+even if the exact distance is supplied.
+
+The same times hold with logarithmic quantum and polylogarithmic
+classical space on three wider classes of unweighted undirected
+graphs. One condition counts edges on each subpath whose individual
+deletion leaves effective resistance at least the subpath length.
+Another uses small neighborhoods and covers bounded-degree graphs
+whose terminal core has bounded tree-length. The third bounds the
+cycle rank of each block in the union of simple terminal paths.
+All allow ties. No path or decomposition is supplied. A quantum walk
+certifies its own accuracy. Resistance lower bounds along a path
+then let us charge many local measurements to one search budget.
+\end{abstract}
+\input{intro}
+\input{locality}
+\input{forest}
+\input{balls}
+\input{deletion}
+\input{strict}
+\input{blocks}
+\input{bounds}
+\input{outlook}
+\appendix
+\input{walk}
+\input{orders}
+\FloatBarrier
+\begingroup
+\raggedright
+\bibliographystyle{plainurl}
+\bibliography{sources}
+\endgroup
+\end{document}

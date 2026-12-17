@@ -1,0 +1,69 @@
+import PathPrinting.ArborGuardBank
+open PathPrinting PathPrinting.Physical PathPrinting.Physical.Ingress
+
+def word (w k : Nat) : Word w := fun i => k.testBit i.val
+abbrev PW := Array Bool
+abbrev PS := PW × PW × PW × Bool
+abbrev PL := ((PW × Bool) × PS) × Bool × PW
+abbrev PT := (PW × Bool) × PS
+abbrev PB := PT × PL × PW
+
+def packW {w : Nat} (a : Word w) : PW := (List.finRange w).map a |>.toArray
+def unpackW {w : Nat} (a : PW) : Word w := fun i => a[i.val]!
+def packS {w : Nat} (a : Switch.Label w) : PS :=
+  (packW a.1, packW a.2.1, packW a.2.2.1, a.2.2.2)
+def unpackS {w : Nat} (a : PS) : Switch.Label w :=
+  (unpackW a.1, unpackW a.2.1, unpackW a.2.2.1, a.2.2.2)
+def packL {u p : Nat} (a : Emit.Label u p) : PL :=
+  (((packW a.1.1.1, a.1.1.2), packS a.1.2), a.2.1, packW a.2.2)
+def unpackL {u p : Nat} (a : PL) : Emit.Label u p :=
+  (((unpackW a.1.1.1, a.1.1.2), unpackS a.1.2), a.2.1, unpackW a.2.2)
+def packB {u p q : Nat} (a : Bank u p q) : PB :=
+  (( (packW a.1.1.1, a.1.1.2), packS a.1.2), packL a.2.1, packW a.2.2)
+def unpackB {u p q : Nat} (a : PB) : Bank u p q :=
+  (((unpackW a.1.1.1, a.1.1.2), unpackS a.1.2), unpackL a.2.1, unpackW a.2.2)
+
+-- Input layout: vertex, auxiliary tag, slot; packet: flag, vertex, port.
+-- Home vertex is 1, port 0. Gate execution compares the entire bank,
+-- not merely the output: all initially blank scratch must be restored.
+def parsed (u p q n x dirty : Nat) : PB :=
+  let z := fields u p q (word _ x)
+  let home : Word (u+p) := word _ 1
+  (code u p q n).foldl (fun b g => packB (g.act z home (unpackB b)))
+    (packB (blank (u := u) (p := p) q (word _ dirty)))
+
+def check (u p q n x dirty expected : Nat) : Bool :=
+  parsed u p q n x dirty == packB (blank (u := u) (p := p) q (word _ expected))
+
+def delivered (x answer : Nat) (keep : Bool) : PW :=
+  let bank := parsed 2 1 1 3 x 0
+  packW (deliver 2 1 1 (word _ x) (unpackW bank.2.2) (word _ answer) keep)
+
+-- Exercise the exported run itself as well as the packed gate-by-gate fold.
+def directRun : Bool :=
+  let z := fields 1 0 0 (word 2 1)
+  let b := run z (word 1 1) (code 1 0 0 2) (blank 0 (word 2 2))
+  packB b == packB (blank (u := 1) (p := 0) 0 (word 2 1))
+
+-- Independently calculated masks, with dirty target 10. Valid vertex 2,
+-- port 1 gives packet 13; invalid input gives fallback packet 2, flag off.
+#eval show IO Unit from do
+  let cases : List (String × Bool) := [
+    ("direct run, q=p=0", directRun),
+    ("valid", check 2 1 1 3 10 10 7),
+    ("out-of-range vertex", check 2 1 1 3 11 10 8),
+    ("auxiliary tag", check 2 1 1 3 14 10 8),
+    ("high illegal slot", check 2 1 1 3 18 10 8),
+    ("q=0", check 2 1 0 3 10 10 7),
+    ("p=0", check 2 0 1 3 2 6 3),
+    ("n=2^u", check 2 1 1 4 11 10 5),
+    -- Reply packet 11 = flag, vertex 1, port 1; bus payload is 9.
+    ("keep true", delivered 10 11 true == packW (word 5 9)),
+    ("keep false", delivered 10 11 false == packW (word 5 10)),
+    ("missing reply after valid", delivered 10 0 true == packW (word 5 10)),
+    ("fallback suppressed", delivered 11 11 true == packW (word 5 11))]
+  for (name, ok) in cases do
+    unless ok do throw (IO.userError s!"FAILED: {name}")
+  IO.println s!"{cases.length} ingress cases passed, including entire scratch bank."
+
+#print axioms PathPrinting.Physical.Ingress.code_run

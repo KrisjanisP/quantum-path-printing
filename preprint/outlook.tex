@@ -1,0 +1,22 @@
+\section{What remains open}\label{sec:open}
+
+The algorithms have two jobs: find a split consistent with an
+optimum, and pay for all the resulting searches. Resistance
+distance along a shortest path can solve the second problem even
+when the first one is open. On the ladder, a whole column plays
+the role that no single edge can play. In other graphs a small
+set meeting every shortest route might have its vertices far
+apart. The ball search does not show how to locate such a set.
+
+Three questions are particularly concrete. Can one print a shortest
+path at the same cost if only the resistance lower bound along one
+optimum is promised, without the deletion count?
+Can the logarithmic total space of \thmref{thm:forest} be retained
+when arbitrary graphs are attached at single vertices of the
+unique terminal route? A cut that bounds every remaining tree
+diameter need not do so in a graph with cycles. Finally, if the
+output may be any simple path, can one reach
+\(\soft(\sqrt{nd})\) sequential time in bounded-degree graphs
+without structural promises? The last question requires some
+control over the length of the route selected: even writing down
+a long detour could exceed the entire budget.

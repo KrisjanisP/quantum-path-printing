@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite it as below. DRAFT: complete the authors before release."
+title: "Printing shortest paths with quantum walks and polylogarithmic space: research draft and Lean formalization"
+type: software
+authors:
+  - family-names: "TO BE COMPLETED"
+    given-names: "TO BE COMPLETED"
+version: "0.1.0-draft"
+date-released: "2026-12-17"
+keywords:
+  - quantum walks
+  - quantum query complexity
+  - space-bounded computation
+  - shortest paths
+  - Lean 4
+  - formal verification
+abstract: >-
+  A research draft (15 December 2026) on printing a shortest s-t path in
+  order with a quantum algorithm using polylogarithmic total space, with a
+  partial Lean 4 formalization. The forest lower bounds (Theorem 5) are
+  fully machine-checked for the stated query models; the four algorithmic
+  upper bounds are checked in large parts, with end-to-end time and space
+  bounds still open. Not peer reviewed.

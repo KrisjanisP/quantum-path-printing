@@ -1,0 +1,220 @@
+\section{Short searches on a random tree path}\label{app:orders}
+
+This appendix proves the assertions on random edge orders used
+in \secref{sec:blocks}. The issue is selection bias: the tree
+route depends on the very keys used to shorten it. We will count
+deletions on \emph{fixed} wires and on one fixed shortest path,
+and show that the bounds transfer to the route actually selected.
+
+\subsection{Generating an order}
+
+Write \(B\) for the power-of-two wire bound from \secref{sec:blocks}.
+All rates we use are binary fractions on a grid with \(r=O(\log n)\)
+bits, fine enough to represent the specified rates exactly. An edge
+key consists of a uniform \(r\)-bit integer followed by its two labels
+in sorted order to break ties. At rate \(p\), discard keys in the
+highest fraction \(p\) of the integer range. We call such an edge
+a hit. Thus every retained set is an initial segment in the key order.
+
+We need \(k\)-wise independent integers, with
+\(k=O(B\log(2n))\), or \(O(\log(2n))\) for a single-block
+inspection. Here are implementation details to account for the
+cost of setup and coherent queries to the order. Increase \(r\) to
+a sufficiently large multiple of \(\lceil\log_2(2n)\rceil\).
+Choose a random monic irreducible binary polynomial of degree \(r\)
+by rejection from uniformly random monic polynomials. A fraction at
+least \(1/(2r)\) are irreducible: in \(\mathbb F_{2^r}\) at most
+\(\sum_{j\le r/2}2^j\) elements lie in proper subfields, and each
+degree-\(r\) polynomial has at most \(r\) roots. Test candidates by
+checking for common factors with \(X^{2^j}-X\) for
+\(1\le j\le\lfloor r/2\rfloor\), using repeated squaring modulo
+the candidate and the Euclidean algorithm. This detects every
+reducible candidate by a factor of degree at most \(r/2\).
+Cap the number of attempts at \(O(r\log n)\).
+
+In this field choose a uniform \(z\), failing on zero. Encode
+the sorted edge \(u<v\), with labels in \([n]\), by
+\(z^{(u-1)n+v}\). The probability of order at most \(n^2\) is at
+most \(\sum_{j=1}^{n^2} j/(2^r-1)\) by counting roots. Absorb
+that event in failure without testing for it. Otherwise the codes
+are distinct. A polynomial of degree less than \(k\) with fresh
+independent uniform field coefficients, evaluated on the codes,
+gives \(k\)-wise independence by interpolation.
+
+Use Horner evaluation. Multiplication by the code is a succession
+of multiplications by the known \(z^{2^j}\), controlled by the
+bits of the edge exponent. Each is an invertible binary linear
+map. Generate columns of it and of its inverse classically as
+needed. Compute into clean space, swap registers and erase the
+old value by the inverse. The exponent itself needs only shifts
+and controlled additions by known numbers. Scan the classical
+coefficients in a fixed order; reverse the calculation after
+using the key. Thus setup and each query take polylogarithmic
+time, \(O(\log n)\) qubits and \(O(k\log n)\) classical bits
+including the seed. No coherent random access to a table of keys
+is used.
+
+\subsection{Fixed intervals and whole blocks}
+
+Take \(A\) to be the next power of two at least
+\(\lceil\log_2(2n)\rceil^4\). Start at an inverse power of two
+\(p_0\ge n^{-O(1)}\) and subdivide each doubling up to one into
+\(B\) equal steps. Thus consecutive rates satisfy \(p'\le(1+1/B)p\).
+The following statements hold with failure at most \(n^{-c}\) for
+any fixed \(c\), by taking sufficiently large constants in the seed
+and setup costs. They hold simultaneously for polynomially many
+fixed graphs, terminal pairs and wire representations with the
+stated bound \(B\).
+
+\begin{lemma}[Hits and changes of connection]\label{lem:hits}
+At each rate \(p\) the following properties hold.
+\begin{enumerate}
+\item On every interval of \(l\) edges of a wire or an additional
+fixed path there are at most \(A+2pl\) hits, and at least one
+if \(pl\ge A\). This part requires only \(O(\log n)\)-wise
+independence and applies also if rates are simply doubled.
+\item On any consecutive run of blocks all connecting their entry
+and exit vertices at \(p\), at most \(O(A)\) of the blocks lose
+that connection at the next rate \(p'\).
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Set \(b=2\lceil\log_2(2n)\rceil\). For a sum \(Z\) of \(b\)-wise
+independent Bernoulli variables of total mean \(\mu\), expanding
+the centered moment gives
+\begin{equation}\label{eq:moments}
+         \E(Z-\mu)^b\le b^{b+1}\max(1,\mu)^{b/2}.
+\end{equation}
+Indeed a singleton index gives zero. For \(j\le b/2\) distinct
+repeated indices, each absolute centered moment of order at least
+two is at most the corresponding mean. Assigning the \(b\) factors
+to \(j\) labels gives at most \(j^b\) choices. Summing the product
+of the \(j\) means over distinct indices costs at most \(\mu^j\),
+by allowing all ordered tuples. Markov's inequality at deviation
+\(\max(A,\mu)\) gives a bound \(b^{b+1}A^{-b/2}\), smaller
+than every fixed inverse polynomial for sufficiently large \(n\).
+This proves the first assertion by a union bound.
+
+For the second assertion first use fully independent keys.
+Let \(q_i(p)\) be the probability that block \(i\) fails to
+connect its specified terminals. Availability of a wire is
+equivalent to no hit anywhere along it. Given failure at \(p'\),
+specify the first hit in a fixed order on every hit wire. There
+are at most \(B\) of them. Conditional on the hit indicators at
+\(p'\), each specified hit persists at \(p\) with independent
+probability \(p/p'\). Persistence of all the specified hits
+suffices for failure. Consequently the ideal probabilities satisfy
+\begin{equation}\label{eq:failure-growth}
+              q_i(p')\le (1+1/B)^B q_i(p)\le e\,q_i(p).
+\end{equation}
+
+\heading{Why the short seed suffices.}
+For any set of at most \(b\) distinct blocks at rate \(p\), we
+claim that the probability of joint failure under the actual
+seed differs from the ideal product by at most \(n^{-c'}\)
+\emph{times that product}, for any fixed \(c'\) and sufficiently
+large \(k/(Bb)\). A relative error matters because there will
+be many tuples in a moment expansion.
+
+First, under \(k'\)-wise independent indicators the probability
+of no hit on a fixed set differs from independence by at most
+\(\exp(-\Omega(k'))\). If its mean hit count is at most \(k'/8\),
+the two consecutive inclusion-exclusion bounds at orders \(k'-1\)
+and \(k'\) agree in both models. For a set of \(m\) edges their
+difference is at most \(\binom{m}{k'}p^{k'}\le(e\mu/k')^{k'}
+\le(e/8)^{k'}\), where \(\mu=mp\). For a larger mean
+take a subset of mean between \(k'/8-1\) and \(k'/8\).
+Both no-hit probabilities for the full set are bounded by the
+corresponding exponentially small probabilities for this subset.
+
+Now fix a wire-hit pattern implying failure on the chosen blocks,
+involving at most \(Bb\) wires. For each required hit wire of
+mean \(pl\le1\), specify its first hit in fixed order.
+Condition only on those specified edges being hit, an event of
+probability \(p^s\) for \(s\) specified edges. Any additional
+\(k-s\) keys are still independent and uniform, by dividing their
+joint probabilities with those hits by \(p^s\). The requirement
+that earlier edges on those wires be unhit remains an event to
+estimate, not part of this conditioning. Impose
+the other required hits by inclusion-exclusion over their
+no-hit events. Each term now requires no hit on one fixed union
+of edge sets, including the wires required to remain available.
+For fixed specified positions the error is therefore at most
+\(p^s 2^{Bb}\exp(-\Omega(k-Bb))\). Each first hit has at most
+the wire length \(l\) possible positions. Summing over the
+specifications gives absolute error at most
+\[
+        2^{Bb}\exp(-\Omega(k-Bb))
+          \prod_{\text{small required hit wires}}pl .
+\]
+In the ideal model each required hit has probability at least
+\(\min(pl,1)/2\). The event that just the required wires are
+hit, with no restrictions on other wires, implies joint failure
+by monotonicity. Thus the product in this display is at most
+\(2^{Bb}\) times the ideal joint failure probability. Sum over
+at most \(2^{Bb}\) patterns and choose the constant in \(k\)
+large enough. This proves the claimed relative error.
+
+For a fixed interval of blocks let \(Z=\sum_i Z_i\) count failures
+and \(\mu=\sum_i q_i(p)\) be its ideal mean. The ideal variables
+are independent since blocks are edge-disjoint. In the actual
+centered moment about \(\mu\), expand each ordered tuple of \(b\)
+factors \(Z_i-q_i(p)\). If the set of distinct indices is \(T\),
+each term differs in expectation from its ideal value by at most
+\(n^{-c'}\prod_{i\in T}q_i(p)\). Each index either occurs as
+an indicator or supplies a deterministic factor. The sum of the
+products over ordered tuples is at most \((\mu+b)^b\): at each
+step a new index costs at most \(\mu\) in total and there are at
+most \(b\) repeated choices. Thus the correction to
+\eqref{eq:moments} is at most \(2^b n^{-c'}(\mu+b)^b\).
+After division by \(\max(A,\mu)^b\) this is as small an inverse
+polynomial as desired. A union bound gives \(Z\le A+2\mu\)
+everywhere and \(Z=0\) only when \(\mu<A\). Apply
+\eqref{eq:failure-growth} to any run with zero failures at \(p\).
+At \(p'\) its ideal mean is at most \(eA\), proving the claim.
+\end{proof}
+
+\subsection{Length and search depth}
+
+We now prove the route bounds in \lemref{lem:order}. Fix a
+connected pair before drawing the order, a shortest route through
+its block chain, and the wire representation in each block.
+Let \(d_i\) be the fixed route's length in block \(i\) and
+\(\ell_i\) the length there of the Kruskal route. At every
+prefix, the Kruskal forest preserves the graph components. Thus
+the block is still connected between its two terminals exactly
+when the entire tree segment there survives.
+
+Suppose the full route survives at \(p_0\). Then
+\(\ell_i\le BA/p_0\) by the wire bound. Lengths smaller than \(2BA\)
+cost at most \(2BA\sum_i d_i\) in total. For each dyadic bin
+\([l,2l)\) starting at \(l=2BA\), take the smallest available
+power-of-two rate \(p\ge BA/l\) whenever the bin is nonempty.
+It is between \(p_0\) and \(2BA/l\le1\). Every route segment
+in this bin uses a wire of length at least \(l/B\); this wire
+has a hit at \(p\). Hence its block fails then, so the fixed
+shortest segment there also has a hit. The number of such blocks
+is at most \(A+(4BA/l)\sum_i d_i\) by \lemref{lem:hits} applied
+to the single fixed shortest path. Multiply by \(2l\) and sum over
+bins, using \(l\le BA/p_0\), to obtain
+\[
+        \sum_i\ell_i
+        = O\left( BA^2/p_0 + BA\log(2n)\sum_i d_i\right).
+\]
+This argument never conditions the random keys on the route chosen.
+
+For depth, take any surviving segment at a rate \(p\).
+It includes at most two partial blocks. Among its whole blocks
+only \(O(A)\) can have a new cut at the next rate, by
+\lemref{lem:hits}. In each affected block at most \(B\) wire
+intervals occur and each has length at most \(A/p\), hence at
+most \(A+2p'A/p\le5A\) new cuts. Along any branch recursively
+splitting at the largest key, the pivot keys strictly decrease.
+Those in a single rate step all lie in one segment surviving
+just before that step. There are at most \(O(BA^2)\) of them.
+Summing over \(O(B\log(2n))\) steps gives polylogarithmic depth.
+There are at most \((n+1)n^2\) choices of graph and ordered
+terminal pair here, at most \(n^2\) intervals per fixed path or
+chain, and only polylogarithmically many rates. The union bounds
+thus apply also to any of these pairs selected during a search.

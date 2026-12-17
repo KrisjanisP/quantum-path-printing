@@ -1,0 +1,74 @@
+import PathPrinting.ArborFoldCheck
+open PathPrinting PathPrinting.Forest PathPrinting.Blocks.Triad PathPrinting.SeedWalk PathPrinting.Physical PathPrinting.Physical.Halo
+
+abbrev PB := Array Bool
+abbrev PH := PB × Bool
+abbrev PR := Array (ZMod 2) × PB
+abbrev PS := PH × PH
+abbrev PT := (PR × Bool) × (PR × Bool) × PS × PH
+
+def packB {n : Nat} (f : Fin n → Bool) : PB := (List.finRange n).map f |>.toArray
+def unpackB {n : Nat} (a : PB) : Fin n → Bool := fun i => a[i.val]!
+def packH {n : Nat} (h : Hear n) : PH := (packB h.1,h.2)
+def unpackH {n : Nat} (h : PH) : Hear n := (unpackB h.1,h.2)
+def packR {r : Nat} (v : Screen.RowStore r) : PR := ((List.finRange r).map v.1 |>.toArray, packB v.2)
+def unpackR {r : Nat} (v : PR) : Screen.RowStore r := (fun i => v.1[i.val]!,unpackB v.2)
+def packS {r : Nat} (s : Screen.SkipStore r) : PS := (packH s.1,packH s.2)
+def unpackS {r : Nat} (s : PS) : Screen.SkipStore r := (unpackH s.1,unpackH s.2)
+def packT {r : Nat} (s : Beacon.Store r) : PT :=
+  ((packR s.1.1,s.1.2),(packR s.2.1.1,s.2.1.2),packS s.2.2.1,packH s.2.2.2)
+def unpackT {r : Nat} (s : PT) : Beacon.Store r :=
+  ((unpackR s.1.1,s.1.2),(unpackR s.2.1.1,s.2.1.2),unpackS s.2.2.1,unpackH s.2.2.2)
+
+def markRun (f : TagFields 2) (w : Nat) (x : IdWord 2) (expected : Bool) : Bool := Id.run do
+  let t := targets 2 f w
+  let init := packT t.seed
+  let step := fun s g => packT (t.act x g (unpackT s))
+  let after := t.gates.foldl step init
+  let back := t.gates.reverse.foldl step after
+  return t.flag (unpackT after) == expected && back == init
+
+def seed0 : Hash.Seed 10 := (0,0)
+def single (v : IdWord 2) : TagFields 2 := (some v,none)
+def thresh (k : Fin 1025) : TagFields 2 := (none,some (seed0,0,k,none))
+def bucket (k : Fin 1024) (avoid : Option (Fin 1024)) (bound : Fin 1025) : TagFields 2 :=
+  (none,some (seed0,0,bound,some (k,avoid)))
+
+def pinTable (a b : Option (Fin 3)) : Fin 2 → Option (Fin 3) := fun i => if i.val == 0 then a else b
+def pinRun (a b : Option (Fin 3)) (addr : Fin 16) (expected : Bool) : Bool := Id.run do
+  let f := pins (PinPhase.labels (n := 3) (u := 2) (by decide) 1 0 (pinTable a b))
+  let x := (indexBits 4).symm addr
+  let init := f.seed
+  let after := f.gates.foldl (fun s g => f.act x g s) init
+  let back := f.gates.reverse.foldl (fun s g => f.act x g s) after
+  let packed := fun z : PinPhase.Bank 4 => (packS (z 0),packS (z 1))
+  let c0 := f.capture x init false
+  let c1 := f.capture x init true
+  return f.flag after == expected && packed back == packed init &&
+    packed c0.1 == packed init && c0.2 == expected &&
+    packed c1.1 == packed init && c1.2 == !expected
+
+#eval show IO Unit from do
+  let cases : List (String × Bool) := [
+    ("pin present", pinRun (some 1) none 5 true),
+    ("pin absent", pinRun none none 5 false),
+    ("pin other vertex", pinRun (some 1) none 4 false),
+    ("pin malformed vertex", pinRun (some 1) none 7 false),
+    ("pin ordinary branch", pinRun (some 1) none 1 false),
+    ("pin nonzero auxiliary slot", pinRun (some 1) none 13 false),
+    ("pin coincident", pinRun (some 1) (some 1) 5 true),
+    ("pin second", pinRun none (some 1) 5 true),
+    ("blank target", markRun (none,none) 0 0 false),
+    ("singleton hit", markRun (single 1) 0 1 true),
+    ("singleton miss", markRun (single 1) 0 0 false),
+    ("strict threshold equality", markRun (thresh 0) 0 1 false),
+    ("strict threshold above", markRun (thresh 1) 0 1 true),
+    ("bucket equal", markRun (bucket 0 none 2) 0 1 true),
+    ("bucket unequal", markRun (bucket 1 none 2) 0 1 false),
+    ("bucket avoid equal", markRun (bucket 0 (some 1) 2) 0 1 false),
+    ("bucket avoid unequal", markRun (bucket 0 (some 0) 2) 0 1 true),
+    ("bucket bound equal", markRun (bucket 0 none 1) 0 1 false),
+    ("bucket high shift", markRun (bucket 0 none 2) 30 1 true)]
+  for (name, ok) in cases do
+    unless ok do throw (IO.userError s!"FAILED: {name}")
+  IO.println s!"{cases.length} halo cases passed"

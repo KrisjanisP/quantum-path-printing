@@ -1,0 +1,15 @@
+# Lean build output and dependency checkouts
+formal/.lake/
+# Uncompressed receipt; the repository stores verification.json.gz
+formal/verification.json
+# Crash dumps and LaTeX intermediates
+core
+preprint/build/
+*.aux
+*.log
+*.out
+*.bbl
+*.blg
+*.fls
+*.fdb_latexmk
+__pycache__/

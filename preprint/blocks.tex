@@ -1,0 +1,537 @@
+\section{Finding a shortest path through hidden blocks}\label{sec:blocks}
+
+We turn to \thmref{thm:blocks}. Here a path edge can be completely
+interchangeable with a detour of the same length. An edge sampled
+halfway through the graph might even belong to no shortest path.
+We will use an arbitrary short tree route to locate a \emph{block},
+then solve the shortest-path problem inside it. Neither the tree
+nor the block is ever stored.
+
+There are two distinct uses of a temporary tree. First, a voltage
+crossing on the tree route tells us where to look for two compulsory
+vertices. They delimit a middle problem inside a single block
+and leave two shorter problems on the outside. Second, inside
+that block we inspect tree routes before writing. A route we cannot
+certify gives us an edge to remove temporarily. Remembering the
+ends of these edges suffices to recover the exact optimum.
+
+\subsection{Geometry and search operations}
+
+Fix a reference shortest path \(P\) only for the analysis.
+An outer call has endpoints \(x,y\) of an interval \(I=P[x,y]\)
+of length \(\ell>0\). Use \(B\) for the smallest power of two
+at least \(4w+8\) throughout this section. The following facts
+also apply with new endpoints in the original core, after arbitrary
+edge deletions, whenever the new pair is connected.
+
+\begin{lemma}[Geometry of the core]\label{lem:geometry}
+The core of a terminal pair is a chain of blocks. Every component
+outside the core attaches at most at one core vertex. A simple path
+between two vertices in a single block stays in it. For a terminal
+pair in the original core, deletions leave each block of their new
+core with cycle rank at most \(w\). In each such block, keep the
+entry and exit vertices and suppress the other degree-two vertices.
+At most \(B\) paths, called \emph{wires}, remain as subdivided
+edges. For the new pair in the deleted graph \(D\),
+\begin{equation}\label{eq:rank-distance}
+               \dist_D(a,b)\le B R_D(a,b).
+\end{equation}
+If both terminals belong to one original block, their entire
+new core has rank at most \(w\) and admits at most \(B\) wires
+in total.
+\end{lemma}
+\begin{proof}
+In the block-cut tree of a connected graph, the nodes are the
+blocks and the cut vertices, joined by incidence. A simple route
+can visit only the blocks on the chain between its endpoints:
+leaving it would require returning to a cut vertex. Conversely in
+each block on the chain every edge lies on a simple path between
+the entry and exit. For a nonbridge block, subdivide the edge
+once. This preserves biconnectivity: deleting the new vertex
+amounts to deleting a nonbridge, and deleting any old vertex
+still leaves the new one attached to the connected remainder.
+Menger's theorem now gives paths from the new vertex to the
+entry and exit, disjoint except for their common start.
+Concatenation proves the assertion. This identifies the core with
+the whole chain, including all its block edges, and proves the
+attachment and confinement assertions. A simple path between any
+two core vertices cannot use an attachment, since doing so would
+repeat its only point of contact. Deleting edges cannot make a
+new simple path, or join different blocks into a biconnected graph.
+Cycle rank cannot increase on taking a connected subgraph.
+
+For any of the cores or blocks of rank at most \(w\) under
+consideration, only its two terminals can have degree one.
+The sum of degrees minus two per vertex is at most \(2w-2\).
+Thus there are at most \(2w\) vertices of degree at least three,
+and at most two further vertices to keep. Suppression preserves
+cycle rank, giving at most \(B\) wires, with no loop since every
+wire lies on a simple route. For \eqref{eq:rank-distance}, decompose
+the acyclic electrical flow in each block into nonnegative multiples
+of simple paths, subtracting the smallest current on each extracted
+path. Each subtraction exhausts a wire, so there are at most \(B\)
+coefficients, of sum one. The energy is at least the shortest
+length in that block times the sum of their squares, since all
+cross terms are nonnegative. Now use Cauchy-Schwarz and add the
+block bounds in series.
+\end{proof}
+
+It follows that \(\ell/B\le R(x,y)\le\ell\). Use \eqref{eq:scale}
+and put \(H=4Bh\) for its returned scale. Then
+\begin{equation}\label{eq:block-scale}
+                     \ell\le H\le16B\ell .
+\end{equation}
+We use the profiles of \lemref{lem:profiles} with \(\gamma=1/B\).
+All distances to the probed vertices from \(x\) in \(G\), and all
+scales within this call, will be at most a specified polylogarithmic
+multiple \(U\ell\). First choose these bounds, then choose the
+inverse-polylogarithmic reading precision and profile energy small
+enough. Round scale bounds up to powers of two.
+
+\heading{A tree we can query.}
+Give the edges distinct keys, and consider Kruskal's forest,
+which accepts each edge in increasing order unless it closes a
+cycle. Every initial segment of the order has the same components
+as its accepted edges. Thus for two vertices connected in the
+forest the largest key on their tree route is precisely the first
+key at which they connect. Keys are fixed-width \(O(\log n)\)-bit
+integers followed by the two sorted endpoint labels. Binary
+search on these concatenated bit strings finds this edge; in the
+strict prefix just before it, the
+starting vertex connects to precisely its nearer endpoint. This
+orients the edge. Suppose we have an upper bound \(L\) on the
+number of edges in the tree route being searched. For each
+prefix query on this route, connectivity in the prefix implies
+that the corresponding tree segment is present there, so resistance
+is at most \(L\). Otherwise resistance is infinite. Thus the
+comparison at \(L\) decides connectivity under exactly the
+promise we need.
+
+\begin{lemma}[Temporary route]\label{lem:order}
+Use the random keys of \appref{app:orders}. Let \(D_p\) discard the
+top fraction \(p\) of the integer key range in a graph \(D\),
+where \(p\ge n^{-O(1)}\) is an inverse power of two.
+With arbitrarily high inverse-polynomial confidence, simultaneously
+for all pairs in the original core connected in \(D_p\),
+the route in the Kruskal forest of \(D_p\) (also its route in
+the forest of \(D\)) has length
+\[
+                \soft\bigl(1/p+\dist_D(a,b)\bigr).
+\]
+Recursively splitting this route at its largest key has
+polylogarithmic depth. These conclusions hold simultaneously
+for \(D=G\) and for \(D=G-z\) for all single vertex deletions.
+An order needs \(O(B\log^2 n)\) classical seed bits, logarithmic
+quantum scratch and polylogarithmic setup and evaluation time.
+\end{lemma}
+
+Two operations use just one descending branch at a time.
+
+\begin{enumerate}
+\item \textbf{Find a crossing.} Suppose vertex labels along a
+tree segment start high and end low. Split at the maximum key
+and label its endpoints. If these are high then low, return
+that edge. Otherwise one remaining segment starts high and ends
+low. Continue there, remembering its endpoint classifications.
+Monotonicity is not necessary.
+\item \textbf{Project onto a tree segment.} The projection of
+\(r\) on the route from \(a\) to \(b\) is the median of
+\(a,b,r\), the common vertex of the three pairwise tree paths.
+Return a repeated vertex immediately. Otherwise find the largest
+of the three pairwise maxima. Its removal separates a singleton
+from the other two vertices; use strict-prefix queries to find
+the sides. Replace the singleton by the endpoint of the removed
+edge on the paired side. This preserves the median and shortens
+one of its three arms at the largest key on that arm. Each arm
+requires at most one descending branch of maximum-key splits.
+The arms are themselves routes between core vertices whenever
+the original triple lies in the core.
+\end{enumerate}
+
+Both operations overwrite their current endpoints. They need no
+recursion stack and use only polylogarithmically many probes under
+\lemref{lem:order}. We use them in a bounded neighborhood where all
+positive prefix queries have a known length bound.
+
+\subsection{From a voltage crossing to two compulsory vertices}
+
+Let \(f\) be the unit voltage in \(G\), one at \(x\) and zero at
+\(y\). Let \(Q\) be a simple route between them of length at most
+\(L\), where \(L\ge H\). Call an internal vertex \(z\) of \(Q\)
+a \emph{boundary} if \(R_{G-z}(x,y)>100L\); also allow \(x\)
+and \(y\) as boundaries. Such a vertex must lie on every shortest
+route. The following lemma explains where to look.
+
+\begin{lemma}[Crossing and balance]\label{lem:cross}
+Suppose \(uv\) is an edge of \(Q\) directed from \(x\) to \(y\)
+with \(f(u)\ge0.45\) and \(f(v)\le0.55\). Let \(a\) be a boundary
+at or before \(u\), and \(b\) a boundary at or after \(v\).
+Every shortest route visits \(a,b\) in that order, and
+\[
+        R(x,b),\ R(a,y)\ \ge\ 0.35 R(x,y).
+\]
+Consequently both outer intervals of \(P[x,y]\) have lengths
+at most \((1-0.35/B)\ell\).
+\end{lemma}
+
+\begin{proof}
+Reversed order would give an \(x,y\) walk avoiding \(a\) of
+length at most \(2L\), joining the shortest prefix to \(b\)
+with the suffix of \(Q\). For any internal boundary \(z\) take
+unit voltage \(h'\) between \(x,y\) in \(G-z\), using constants
+on separated components if necessary. Away from \(z\) we have
+\[
+            f(z)h'\le f\le f(z)+(1-f(z))h'.
+\]
+Indeed extend both bounding functions by \(f(z)\) at \(z\).
+At neighbors of \(z\) the lower function is no larger than the
+average of its neighbors, and the upper one is no smaller.
+Elsewhere use harmonicity and the prescribed boundary values;
+the maximum principle gives the inequalities.
+The energy of \(h'\) is less than \(1/(100L)\). Along the two
+surviving parts of \(Q\) its value is within \(1/10\) of the
+respective terminal value, by Cauchy-Schwarz. Thus \(f\ge f(z)-1/10\)
+before \(z\) and \(f\le f(z)+1/10\) after \(z\).
+Using \(z=a,b\) gives \(f(a)\ge0.35,\ f(b)\le0.65\), including
+the endpoint cases. Now \(1-f(v)=g_{xy}(v)/R(x,y)\).
+By \eqref{eq:coordinate} and the resistance triangle,
+\(g_{xy}(v)\le R(x,v)\) and \(R(x,y)-g_{xy}(v)\le R(v,y)\).
+This proves the claim by \eqref{eq:rank-distance}.
+\end{proof}
+
+\heading{Obtaining the crossing.}
+Set \(p=1/(32H)\). Before drawing the order, fix a dyadic length
+bound \(L=\soft(H)\), \(L\ge H\), using \lemref{lem:order} with
+\(\dist_G(x,y)\le H\). For example take the next power of two
+at least \(2^{12}B\lceil\log_2(2n)\rceil^{10}H\) by the bin
+estimate in \appref{app:orders}. Draw a random order on \(G\). Require
+\(\smallR\) on \(x,y\) in \(G_p\) at scale \(H\), or try a fresh
+order. A fixed shortest path survives with probability at least
+\(31/32\) by a union bound, which suffices for this test.
+On acceptance the Kruskal route \(Q\) has length at most \(L\)
+on the event in that lemma.
+Label encountered vertices by comparison of their estimated
+\(f\) with \(1/2\), fixing the two terminal labels. By the formula
+in \lemref{lem:cross} and \eqref{eq:coordinate}, measurements at
+scale \(L\) with inverse-polylogarithmic precision give error at
+most \(1/20\): all three resistances are at most \(L\) and
+\(R(x,y)\ge\ell/B\). The crossing operation gives the required
+edge \(uv\).
+
+\heading{Keeping bypasses after the choice.}
+The two boundaries should lie in the same original block as \(uv\).
+To move outwards to them we will need short routes avoiding specified
+vertices of this block. The following refinement preserves the tree
+route and restores enough of the deleted edges, even though we
+chose the block using the random order.
+
+Put \(S=128L\). For each block on the \(x,y\) chain and each
+internal vertex \(z\) with \(R_{G-z}(x,y)\le2S\), there exists a
+simple avoiding route of length at most \(2BS\) by
+\eqref{eq:rank-distance}. One such witness suffices for all
+qualifying interiors of a given wire: a simple \(x,y\) path
+avoiding one interior vertex must avoid the entire wire interior.
+Allow one further witness for each wire end other than \(x,y\)
+when needed. Fix these at most \(3B\) witnesses per block for
+all blocks before drawing the order. The hit bound of
+\lemref{lem:hits} gives at most \(A+4pBS\) deleted edges per
+witness, where \(A\) is the next power of two at least
+\(\lceil\log_2(2n)\rceil^4\).
+
+Keep the initial keys below the top \(p\) bucket. Within that
+bucket only, replace the bits after its defining binary prefix
+by bits from a fresh independent hash of the same independence
+order. Fix at most \(k\) edges and reveal just their
+\(\log_2(1/p)\)-bit prefixes. The old suffixes are independent
+uniform strings given these prefixes, as are the fresh ones,
+independently of the old. Thus the final integer keys are still
+\(k\)-wise independent. All edges added back come after
+the earlier retained edges. The earlier route \(Q\) and selected
+crossing are preserved. Set \(p'=p/N\), with \(N\) the next power
+of two above \(100B(A+4pBS)\). Conditional on the entire first
+stage obeying the hit bounds, including the choice of block,
+each previously deleted edge remains missing with probability
+\(1/N\). By a union bound the witnesses in the chosen block all
+survive in the enlarged graph \(G_{p'}\) with probability at
+least \(0.97\). We apply \lemref{lem:order} to the final keys
+\emph{unconditionally}, charging its failure as a separate event.
+
+\heading{Moving to the boundaries.}
+Start the left boundary search at \(z=u\). Stop if \(z=x\)
+or if \(G-z\) returns \(\largeR\) for \(x,y\) at \(S\).
+Otherwise require \(\smallR\) for the same pair in \(G_{p'}-z\)
+at \(2BS\); reject this order on failure. The witness event
+ensures that this check passes. The check itself guarantees a
+path of length at most \(4B^2 S\) by \eqref{eq:rank-distance}.
+
+In the Kruskal route of \(G_{p'}-z\) find a step whose projection
+on \(Q\) goes from strictly before \(z\) to \(z\) or later.
+Use the crossing operation with this Boolean predicate. Compute
+projections in the forest of the \emph{enlarged} graph \(G_{p'}\)
+before removing \(z\). To check whether the projection of \(r\)
+is strictly before \(z\), it suffices to test whether the median
+of \(x,z,r\) differs from \(z\). Move \(z\) to the earlier
+projection of the crossing step. Figure~\ref{fig:projection}
+illustrates this operation. Use the reversed procedure from \(v\)
+on the right.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small,>=Stealth]
+  \draw[very thick] (0,0)--(11.6,0);
+  \foreach \x/\name in {0/x,2.1/a,5.1/z,8.35/b,11.6/y}{
+    \fill (\x,0) circle (2pt);
+    \node[below=4pt] at (\x,0) {\(\name\)};
+  }
+  \draw[thick] (2.1,0)--(2.8,1.14)--(3.9,1.14);
+  \draw[thick] (8.35,0)--(7.7,1.14)--(6.6,1.14);
+  \draw[densely dashed,very thick,->] (3.9,1.14)--(6.6,1.14);
+  \node[above=3pt] at (5.25,1.14) {crossing step};
+  \foreach \x in {3.9,6.6} \fill (\x,1.14) circle (2pt);
+  \draw[->] (5.1,-.68)--node[below]{move left}(2.1,-.68);
+  \node[above=4pt] at (10.4,0) {tree route \(Q\)};
+\end{tikzpicture}
+\caption{A step on a route avoiding \(z\) projects to \(a,b\)
+on \(Q\) in the original tree of the enlarged graph. Solid edges
+belong to this tree. The dashed step crosses \(z\) in projection,
+so the left search can move to \(a\). The symmetric search starts
+at the other end of the voltage crossing.}
+\label{fig:projection}
+\end{figure}
+
+Here are the cost and termination details. Since \(1/p'=\soft(H)\),
+\lemref{lem:order} bounds the second route by \(\soft(H)\).
+Every vertex on it lies in the original core and has distance
+\(\soft(H)\) to the two terminals in the enlarged graph.
+Apply the lemma once more to these pairs in the forest of
+\(G_{p'}\) before deletion of \(z\), called the first forest below.
+Every further median computation stays on their three-arm subtree.
+This gives a common prescribed length bound \(\soft(H)\) for
+all positive prefix probes, also bounding the distance of all
+probed vertices from \(x\).
+
+Neither search leaves the block of \(uv\). Its entry and exit are
+compulsory cut vertices or outer endpoints and stop the respective
+search. While \(z\) is internal to the block, a crossing step is
+in that block, since the rest of the chain projects to the respective
+outside portions of \(Q\). The step cannot be an edge of the first
+tree: a tree edge crossing \(z\) in projection would touch \(z\).
+The first tree restricted to the vertices of this block in its
+component spans them there, by confinement of simple paths.
+Consequently there are at most \(w\) nontree edges there, since
+the subgraph has rank at most \(w\). A crossing step cannot serve
+twice on the same side: the earlier projection has already been
+reached, and the search moves strictly outwards. Hence there are
+at most \(w\) moves per side.
+
+We have obtained two boundaries \(a,b\) in one original block.
+Their initial edge and positions meet \lemref{lem:cross}. A fresh
+trial succeeds with probability bounded below by a positive constant
+by the two survival estimates and the high-confidence order and
+reading bounds. Allow \(O(\log n)\) trials, aborting on exhaustion.
+All this costs \(\soft(\sqrt{\ell m_I})\), where
+\(m_I=\norm{f_I}_c^2\) is the mass in \lemref{lem:profiles}.
+The searches use only constantly many labels and counters in
+addition to the seeds, which can now be discarded.
+
+\subsection{Finding the optimum inside one block}
+
+It remains to go from \(a\) to \(b\). We know that the distance
+is at most \(H\), and that their core has total rank at most \(w\).
+Maintain a set \(F\) of temporarily removed edges, initially empty.
+We keep a table only on the vertices
+\[
+            Z=\{a,b\}\cup\{\text{endpoints of edges in }F\},
+\]
+called portals. Write \(D=G-F\). The following inspection procedure
+supplies distances to the table. Whenever it finds a new removable
+edge, we enlarge \(F\) and start the table calculation again.
+
+\begin{lemma}[Inspecting a pair]\label{lem:inspect}
+For two distinct portals \(u,v\) in the block, an inspection with
+high probability does one of the following:
+\begin{enumerate}
+\item reports that \(\dist_D(u,v)>H\);
+\item gives the exact distance in \(D\) and a seed of \(O(\log^2 n)\)
+bits with which to print a shortest route later;
+\item returns an edge of the block that is not a bridge in \(D\).
+\end{enumerate}
+Each inspection and each later replay costs
+\(\soft(\sqrt{\ell m_I})\) time. This holds for the sequence
+of portals generated by the procedure, through at most \(w\)
+edge removals.
+\end{lemma}
+
+\heading{Selecting a route to inspect.}
+Compare \(R_D(u,v)\) at \(H\). On \(\largeR\) take the first
+outcome. Otherwise \(\dist_D(u,v)\le2BH\). Draw a fresh order
+with \(O(\log n)\)-wise independence. Use the rates and bounds
+\begin{equation}\label{eq:rates}
+   p_0=\frac1{64BH},\qquad p=p_0,2p_0,\ldots,1,\qquad
+   L_p=BA/p .
+\end{equation}
+The unthinned \(u,v\) core of \(D\) has at most \(B\) wires.
+By \lemref{lem:hits}, each surviving wire interval has length
+at most \(A/p\), so any surviving route has length at most \(L_p\).
+Test for a connection in \(D_{p_0}\) at \(L_{p_0}\).
+A fixed shortest path survives with probability at least \(31/32\).
+Try \(O(\log n)\) fresh orders. Exhaustion aborts the algorithm:
+it does not permit skipping this pair. On connection inspect
+the Kruskal route \(Q'\) for the accepted order.
+
+\heading{Counting before printing.}
+At rate \(p\) the already deleted edges of \(Q'\) divide it
+into pieces; include singleton pieces. On a given nonsingleton
+piece find its cuts at the next rate \(2p\), in order. On the
+current remainder with ends \(z,t'\), test whether they still
+connect at \(2p\). If yes, descend to that rate for the remainder.
+If not, find the maximum key of the remainder. It is a new cut.
+If the segment to its left contains another new cut, repeat there
+until the \emph{first} new cut \(e\) is found, retaining the
+original remainder endpoints for the following test:
+\begin{equation}\label{eq:inspection}
+          \text{compare }R_{D-e}(z,t')\text{ at }4L_p.
+\end{equation}
+In particular this test has \emph{no key restriction}.
+On \(\smallR\), end the entire inspection and return \(e\).
+On \(\largeR\), recursively process the portion before this cut
+at \(2p\), count the cut itself, and continue on the remainder
+in the current frame. The only pieces at rate one are singletons.
+
+\begin{proof}[Proof of \lemref{lem:inspect}]
+The prefix tests are exact on the good event: any positive test
+contains the intervening tree segment, of length at most \(L_p\).
+There are at most \(5BA\) new cuts in a piece, by the upper hit
+bound at \(2p\) on each of its at most \(B\) surviving wire
+intervals. Thus scanning repeatedly from the maximum to the first
+cut takes only polylogarithmically many probes per piece. One
+frame keeps only a constant number of words.
+
+On \(\smallR\) in \eqref{eq:inspection}, the connection between
+\(z,t'\) in \(D-e\) and the two surviving parts of the remainder
+connect the endpoints of \(e\) without it. It is a nonbridge
+in \(D\), inside the block by confinement. On \(\largeR\) every
+shortest \(z,t'\) path in \(D\) uses \(e\), in the orientation
+found. Avoiding it gives a surviving path of length at most \(L_p\);
+reversing it gives an avoiding walk of length at most \(2L_p\)
+by splicing the shortest prefix to the far end of \(e\) with the
+tree suffix. Either contradicts the comparison. Induction now shows
+that a completed count gives the exact distance in \(D\).
+For replay use the saved order with the same \(F\) and traverse
+its tree route directly, omitting both the initial comparison in
+\(D\) and all tests \eqref{eq:inspection}. All remaining prefix answers are forced.
+In particular no uncertain comparison is repeated to decide
+whether to remove another edge.
+
+\heading{Cost of the unthinned tests.}
+Each new portal is on an inspected route, within \(L_{p_0}\)
+steps of an old portal. All portals are therefore within
+\(\ell+w L_{p_0}\) of \(x\) in \(G\). Choose \(U\ell\) to cover
+this distance plus \(L_{p_0}\), all preceding outer probe distances,
+and all scales including \(4L_{p_0}\). This requires only a
+polylogarithmic \(U\), by \eqref{eq:block-scale} and
+\eqref{eq:rates}. The outer profile \(f_I\) pays for all setup
+probes. Charging the full \(m_I\) for \emph{each} new cut in
+\eqref{eq:inspection} would be too costly.
+
+Use the unthinned \(u,v\) core of \(D\), fixed before this
+inspection's order. Give each piece at rate \(p\) a second profile
+as follows. Set \(T_p=\lceil1000L_p/\theta\rceil\), using the
+stopping tolerance \(\theta\) of \secref{sec:local}. If the
+piece lies in a single wire and is at least \(T_p\) from both
+ends of that wire, use a tent: one on the piece, falling linearly
+to zero over \(T_p\) edges on either side, zero elsewhere in the
+core. Extend constantly on each attachment in \(D\), and by
+zero on other components. Its energy in \(D\) is at most
+\(2/T_p\). Otherwise use the constant one. Multiply this second
+profile by \(f_I\). The product equals one on the piece, has
+energy at most twice the sum of energies, and works for all probes
+on that piece, even in \(D-e\). Indeed choose the energy bound
+in \lemref{lem:profiles} small enough that the product energy is
+at most \(\theta/(16L_p)\).
+
+At any one rate there are only polylogarithmically many constant
+profiles. Pieces touching wire ends account for \(O(B)\) of them.
+Every other such piece ends at a cut within \(T_p+L_p+1\)
+edges of a wire end. The hit bound of \lemref{lem:hits} on these
+windows is polylogarithmic, since \(pL_p=BA\). Likewise, at any
+fixed point of a wire a tent reaching it comes from a piece abutting
+a cut within \(T_p+L_p+1\) edges of that point, or a wire end.
+At most two pieces abut each cut. This bounds overlap also on the
+attachments. Consequently the sum of the capacity masses of
+the products is \(\soft(m_I)\).
+
+The whole route uses at most \(B\) wires of total length at most
+\(L_{p_0}\). Thus the number of pieces at rate \(p\) is at most
+\(1+BA+2pL_{p_0}=\soft(1+pH)\) by the same uniform hit bound.
+By \eqref{eq:profile} and Cauchy-Schwarz the cost of a rate is
+\[
+          \soft\left(\sqrt{L_p(1+pH)m_I}\right)
+                    =\soft\left(\sqrt{\ell m_I}\right),
+\]
+using \(1/p\le64BH\). There are logarithmically many rates.
+This pays for partial inspections, completed inspections and replay.
+\end{proof}
+
+\subsection{A small distance table and ordered output}
+
+Run Dijkstra's algorithm from \(a\) to \(b\) on \(Z\), keeping
+each edge of \(F\) explicitly at unit length. Generate the other
+edge weights by inspections, once per pair from a settled to an
+unsettled portal. Omit a pair on the first outcome of
+\lemref{lem:inspect}. On the third, add the returned edge to \(F\),
+add its endpoints to \(Z\), and restart, keeping only \(F,Z\).
+Each returned edge reduces the remaining cycle rank of the block
+by one, so at most \(w\) restarts occur.
+
+In the pass without a restart, every generated weight is a real
+distance, and no distance at most \(H\) in \(D\) was missed.
+Some longer pairs might also have been included. To see that
+Dijkstra's algorithm still applies, fix the observed choices of
+weights and omissions after the pass as undirected edges, completing
+untested pairs by their actual distances when finite. No pair
+was queried twice. The settling decisions on this fixed graph are
+exactly the ones made. A shortest \(a,b\) path in \(G\) has length
+at most \(H\). Splitting it at the removed edges gives a table walk
+of no greater length because none of the required distances was
+omitted. Conversely every table route lifts to an actual walk.
+Thus the table distance is exact.
+
+Retain a predecessor for each portal with the seed for its winning
+route, unless the predecessor edge is explicit. Recover the chain
+of predecessors and print its routes in order. The resulting walk
+is shortest and therefore simple. We use \(O((1+w)^3)\) inspections
+including restarts, and store \(O(1+w)\) seeds of \(O(\log^2 n)\)
+bits each, with no distance matrix.
+
+\begin{proof}[Completion of \thmref{thm:blocks}]
+Write \(s\) once. A call on \(x,y\) returns if they coincide.
+Otherwise find the boundaries, recursively print the \(x,a\) part,
+solve and print the middle \(a,b\) part by the table algorithm,
+then recursively print the \(b,y\) part, always omitting the first
+vertex. No table or seed survives an outer recursive descent.
+By \lemref{lem:cross} all splits lie in order on the fixed reference
+path. The middle may be replaced by another shortest route; the
+total length is still \(d\), so the output is a simple shortest path.
+
+There are \(O(B\log n)\) outer depths, with disjoint intervals at
+each depth. Apply \lemref{lem:profiles} and Cauchy-Schwarz to the
+cost \(\soft(\sqrt{\ell m_I})\) per interval. This gives
+\(\soft(\sqrt{Wd})\) total time. The outer frames take constantly
+many words each, and a single active inspection has logarithmic
+depth and a constant number of words per frame. With the seeds
+and table this uses \(O((1+w)\log^2 n)\) classical bits, besides
+\(O(\log n)\) qubits. Edge filters scan the stored deleted edges
+and seed bits sequentially, with logarithmic quantum scratch.
+
+Impose the stated depth, search, trial and total time limits.
+Abort on invalid data or exhaustion. Before each fresh order the
+graph and pairs needed for its uniform guarantees are fixed
+conditional on the history. The restoration argument used the
+unconditional distribution of the final keys, with an independent
+second seed available even if the trial stops early. For each
+inspection the wire bounds are simultaneous on its fixed core.
+This justifies a union bound over the polynomially many actual
+calls up to the first error. On the resulting good event no cap
+binds and all appends are correct.
+\end{proof}
